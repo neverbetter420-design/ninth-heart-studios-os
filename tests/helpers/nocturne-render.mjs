@@ -34,6 +34,13 @@ for (const { file, sha256 } of at2Assets.assets) {
   approvedArtwork.add(file);
   approvedArtworkHashes.set(file, sha256);
 }
+for (const [file, hash] of [
+  ["nhs-command-chapter1-desktop.png", "e7e59728a863cf96287109481e04653654aa6d9c5104a4a96b45172be8ee5411"],
+  ["nhs-command-chapter1-mobile.png", "700e06d16362e15d3a10500acedf5470d2d1011e6883126ec45e816bb3c0866e"],
+]) {
+  approvedArtwork.add(file);
+  approvedArtworkHashes.set(file, hash);
+}
 const built = process.env.NHS_VISUAL_BUILT_CSS === "1";
 const chunks = resolve(root, ".next/static/chunks");
 function builtStyles() {
@@ -62,13 +69,14 @@ export const previewCSS = (sourceCSS + (built
     if (!built || !/^\.\.\/media\/[a-zA-Z0-9_.-]+\.woff2$/.test(path)) throw new Error(`Unexpected preview font: ${path}`);
     return `url("data:font/woff2;base64,${readFileSync(resolve(chunks, path)).toString("base64")}")`;
   })
-  .replace(/url\(["']?\/visuals\/([a-z0-9-]+\.(?:svg|webp))["']?\)/g, (original, filename) => {
+  .replace(/url\(["']?\/visuals\/([a-z0-9-]+\.(?:svg|webp|png))["']?\)/g, (original, filename) => {
     if (!approvedArtwork.has(filename)) throw new Error(`Unapproved visual asset: ${filename}`);
     const asset = readFileSync(resolve(root, "public/visuals", filename));
     const expectedHash = approvedArtworkHashes.get(filename);
     if (expectedHash && createHash("sha256").update(asset).digest("hex") !== expectedHash) {
       throw new Error(`STOP: approved image changed: ${filename}`);
     }
+    if (filename.endsWith(".png")) return `url("data:image/png;base64,${asset.toString("base64")}")`;
     return filename.endsWith(".webp")
       ? `url("data:image/webp;base64,${asset.toString("base64")}")`
       : `url("data:image/svg+xml,${encodeURIComponent(asset.toString("utf8"))}")`;
