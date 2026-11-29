@@ -205,17 +205,14 @@
 /*
  * NHS CHAPTER REFINEMENT 02 · draft-only, 2026-11-18
  * This override deliberately stops displaying the rejected AT2 Observatory
- * wallpaper. The SHA-locked Chapter I desktop/portrait binaries are NOT in
- * this repo. Until those exact source bytes are imported, use only subdued
- * pink/blue atmospheric gradients instead of a previously rejected photograph.
- * This is an interim layout state, NOT an approved final background.
- *
- * When verified background-only files arrive, set:
- *   --nhs-command-chapter-i-desktop: url("/visuals/<verified-desktop>.webp");
- *   --nhs-command-chapter-i-mobile: url("/visuals/<verified-mobile>.webp");
- * without changing this source or stretching portrait art to fit landscape.
- * The Chapter II image hook remains --nhs-command-chapter-ii-image above.
+ * wallpaper. The owner-approved Chapter I PNG pair is now installed and hash-verified.
+ * Chapter II remains gradient-only until its separate art approval.
  */
+
+.app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity[data-room="observatory"]) {
+  --nhs-command-chapter-i-desktop: url("/visuals/nhs-command-chapter1-desktop.png");
+  --nhs-command-chapter-i-mobile: url("/visuals/nhs-command-chapter1-mobile.png");
+}
 
 /* Keep the entire framing visible in a stationary backdrop, independently
    of AT2's rejected --nhs-at2-room-photo selector. */

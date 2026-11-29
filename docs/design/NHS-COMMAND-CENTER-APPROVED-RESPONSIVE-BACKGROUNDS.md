@@ -4,7 +4,7 @@
 **Scope:** NHS OS Admin Observatory / Command Center only
 **Mobile art decision:** OWNER SELECTED AND LOCKED
 **Desktop companion:** OWNER-PROVIDED MATCHING LANDSCAPE REFERENCE · paired with selected mobile design; app visual QA pending
-**Implementation/deployment:** NOT ACTIVATED. Draft-only decision record; PR #80 is still VISUAL REWORK REQUIRED / DO NOT MERGE.
+**Implementation/deployment:** Chapter I activated in draft source only; browser QA pending. Draft-only decision record; PR #80 is still VISUAL REWORK REQUIRED / DO NOT MERGE.
 
 **Latest architectural direction:** The owner additionally approved a full **two-chapter Command Center mockup** on November 18, 2026. See [NHS-OS-APPROVED-CINEMATIC-TWO-CHAPTER-COMMAND-CENTER.md](NHS-OS-APPROVED-CINEMATIC-TWO-CHAPTER-COMMAND-CENTER.md). The mobile/desktop backgrounds documented here are **Chapter I**; the lower Working Atelier requires a distinct but related **Chapter II** backdrop. The lower-image asset is not approved/generated/installed yet, and the composite mockup is not acceptable wallpaper.
 
@@ -44,4 +44,4 @@ This portrait reference was selected *after* earlier first-pass images were reje
 5. Get **separate owner approval of desktop and mobile app screenshots** before implementation is treated as complete.
 6. Do not deploy, merge PR #80, change Supabase/Auth/RLS or client records, or enable paid/automated workflows without explicit authorization.
 
-**Implementation reminder:** This records the actual owner-supplied landscape and portrait image hashes as a matched design pair. Their binaries are uploaded in conversation but are **not yet committed as new assets to GitHub or displayed in NHS OS**. Do not present either as production-active. Explicit visual app approval remains outstanding.
+**Implementation reminder:** This records the actual owner-supplied landscape and portrait image hashes as a matched design pair. The exact PNG binaries are committed to the draft as `public/visuals/nhs-command-chapter1-desktop.png` and `public/visuals/nhs-command-chapter1-mobile.png`; Git blob IDs match the locally verified originals. Draft CSS maps both assets; screenshot acceptance remains pending. Do not present either as production-active. Explicit visual app approval remains outstanding.

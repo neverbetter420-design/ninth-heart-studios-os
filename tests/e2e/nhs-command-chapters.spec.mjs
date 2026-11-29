@@ -34,6 +34,8 @@ test("approved Command Center chapters use a real content boundary, fixed crossf
         backgroundSize: after.backgroundSize,
         backgroundOpacity: after.opacity,
         chapterFallbackArtwork: getComputedStyle(shell, "::before").backgroundImage,
+        chapterOnePosition: getComputedStyle(shell, "::before").position,
+        chapterOneSize: getComputedStyle(shell, "::before").backgroundSize,
         legacyOverlayContent: legacy.content,
         legacyOverlayImage: legacy.backgroundImage,
         heroPaddingTop: getComputedStyle(hero).paddingTop,
@@ -47,8 +49,10 @@ test("approved Command Center chapters use a real content boundary, fixed crossf
     expect(geometry.backgroundFixed).toBe("fixed");
     expect(geometry.backgroundSize).toContain("contain");
     expect(geometry.backgroundOpacity).toBe("0");
-    // Without a SHA-verified approved Chapter I image, the page must not
-    // silently display the old rejected flower/skull photograph.
+    // Verify the approved responsive image, not the retired photograph.
+    expect(geometry.chapterFallbackArtwork).toContain(width <= 740 ? "nhs-command-chapter1-mobile.png" : "nhs-command-chapter1-desktop.png");
+    expect(geometry.chapterOnePosition).toBe("fixed");
+    expect(geometry.chapterOneSize).toContain("contain");
     expect(geometry.chapterFallbackArtwork).not.toContain("data:image/webp");
     expect(geometry.chapterFallbackArtwork).toContain("radial-gradient");
     expect(geometry.heroBorderWidth).toBe("0px");

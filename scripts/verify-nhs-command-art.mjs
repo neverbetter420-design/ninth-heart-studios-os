@@ -15,14 +15,14 @@ import { existsSync, readFileSync } from "node:fs";
 const images = [
   {
     view: "desktop",
-    path: "public/visuals/nhs-command-chapter-i-desktop.png",
+    path: "public/visuals/nhs-command-chapter1-desktop.png",
     width: 1672,
     height: 941,
     sha256: "e7e59728a863cf96287109481e04653654aa6d9c5104a4a96b45172be8ee5411",
   },
   {
     view: "mobile",
-    path: "public/visuals/nhs-command-chapter-i-mobile.png",
+    path: "public/visuals/nhs-command-chapter1-mobile.png",
     width: 942,
     height: 1670,
     sha256: "700e06d16362e15d3a10500acedf5470d2d1011e6883126ec45e816bb3c0866e",
