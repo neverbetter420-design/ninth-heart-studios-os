@@ -32,14 +32,12 @@ const css = readFileSync("app/nhs-command-chapters.css", "utf8");
 const manifest = readFileSync("docs/design/NHS-COMMAND-CENTER-APPROVED-RESPONSIVE-BACKGROUNDS.md", "utf8");
 const present = images.filter(({path}) => existsSync(path));
 
-assert.equal(present.length === 0 || present.length === images.length, true,
+assert.equal(present.length === images.length, true,
   "STOP: Chapter I art must be staged as an exact matching desktop/mobile pair");
 assert.doesNotMatch(css, /nhs-dark-rose-photographic\.webp|nhs-at2-command-center\.webp/,
   "STOP: retired Observatory background must not be activated in the chapter stylesheet");
-assert.match(css, /var\(--nhs-command-chapter-i-desktop, none\)/,
-  "Missing explicit gradient fallback for uninstalled desktop Chapter I art");
-assert.match(css, /var\(--nhs-command-chapter-i-mobile, var\(--nhs-command-chapter-i-desktop, none\)\)/,
-  "Missing responsive mobile art slot and fallback");
+assert.ok(css.includes('url("/visuals/nhs-command-chapter1-desktop.png")'), "Missing desktop Chapter I image");
+assert.ok(css.includes('url("/visuals/nhs-command-chapter1-mobile.png")'), "Missing mobile Chapter I image");
 assert.match(css, /transition:\s*opacity\s+800ms/,
   "Missing approved chapter transition");
 assert.match(css, /prefers-reduced-motion:\s*reduce/,
@@ -49,7 +47,7 @@ for (const image of images) {
   assert.ok(manifest.includes(image.sha256),
     "Approved Chapter I checksum missing from owner's visual source record: " + image.view);
   const activated = css.includes(
-    '--nhs-command-chapter-i-' + image.view + ': url("/visuals/' + image.path.split("/").at(-1) + '")'
+    'url("/visuals/' + image.path.split("/").at(-1) + '")'
   );
   if (present.length === 0) {
     assert.equal(activated, false,

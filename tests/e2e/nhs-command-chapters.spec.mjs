@@ -51,9 +51,15 @@ test("approved Command Center chapters use a real content boundary, fixed crossf
     expect(geometry.backgroundOpacity).toBe("0");
     // Verify the approved responsive image, not the retired photograph.
     expect(geometry.chapterFallbackArtwork).toContain("data:image/png;base64,");
-    const expectedArtwork = await page.locator(".app-shell").evaluate((el, mobile) => getComputedStyle(el).getPropertyValue(mobile ? "--nhs-command-chapter-i-mobile" : "--nhs-command-chapter-i-desktop").trim(), width <= 740);
-    expect(expectedArtwork).toContain("data:image/png;base64,");
-    expect(geometry.chapterFallbackArtwork).toContain(expectedArtwork.replace(/^url\(["\x27]?|["\x27]?\)$/g, ""));
+    const decoded = await page.locator(".main-shell").evaluate(async el => {
+      const match = getComputedStyle(el, "::before").backgroundImage.match(/data:image\/png;base64,[A-Za-z0-9+/=]+/);
+      if (!match) return null;
+      const image = new Image();
+      image.src = match[0];
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    });
+    expect(decoded).toEqual(width <= 740 ? [942, 1670] : [1672, 941]);
     expect(geometry.chapterOnePosition).toBe("fixed");
     expect(geometry.chapterOneSize).toContain("contain");
     expect(geometry.chapterFallbackArtwork).not.toContain("data:image/webp");
