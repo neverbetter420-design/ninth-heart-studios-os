@@ -160,6 +160,22 @@ test("actual chapter effect follows the halfway content boundary, reverses on sc
       mkdirSync("design-preview/nhs-at2-owner-gallery", { recursive: true });
       await page.screenshot({ path: `design-preview/nhs-at2-owner-gallery/${viewport.art}-working-atelier.jpg`,
         type: "jpeg", quality: 88, fullPage: false, animations: "disabled" });
+
+      // The transition capture intentionally includes Chapter I. Also show
+      // the actual working panels, not just the ornamental chapter divider.
+      const workroom = page.locator('[data-nhs-command-scene="workroom"]');
+      await workroom.evaluate(el => {
+        scrollTo(0, scrollY + el.getBoundingClientRect().top - 24);
+      });
+      await expect(shell).toHaveAttribute("data-nhs-command-chapter", "2");
+      await expect.poll(() => page.locator(".main-shell").evaluate(el => getComputedStyle(el, "::after").opacity)).toBe("1");
+      await expect(workroom.getByText("Next 3 actions")).toBeInViewport();
+      const workingLayer = await chapterArt(page);
+      for (const key of ["position", "size", "repeat", "pointerEvents", "transform", "height", "backgroundPosition"])
+        expect(workingLayer[key], `workroom review must preserve ${key}`).toEqual(lower[key]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+      await page.screenshot({ path: `design-preview/nhs-at2-owner-gallery/${viewport.art}-working-atelier-panels.jpg`,
+        type: "jpeg", quality: 88, fullPage: false, animations: "disabled" });
     }
     await page.evaluate(() => scrollTo(0, 0));
     await expect(shell).toHaveAttribute("data-nhs-command-chapter", entryChapter);
