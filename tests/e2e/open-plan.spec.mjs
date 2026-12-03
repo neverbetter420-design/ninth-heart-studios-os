@@ -2,6 +2,17 @@ import { mkdirSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { previewCSS, renderNocturne } from "../helpers/nocturne-render.mjs";
+import { createHash } from "node:crypto";
+
+function expectApprovedChapterOne(background, width) {
+  const images = [...background.matchAll(/url\(["']?(data:image\/[^"')]+)["']?\)/g)];
+  expect(images).toHaveLength(1);
+  const source = images[0][1];
+  expect(source.startsWith("data:image/png;base64,")).toBe(true);
+  const digest = createHash("sha256").update(Buffer.from(source.split(",")[1], "base64")).digest("hex");
+  expect(digest).toBe(width <= 740 ? "700e06d16362e15d3a10500acedf5470d2d1011e6883126ec45e816bb3c0866e" : "e7e59728a863cf96287109481e04653654aa6d9c5104a4a96b45172be8ee5411");
+}
+
 
 // Render real components and the complete ordered stylesheet; synthetic reads
 // only. No server actions, hosted auth, remote assets or external requests.
@@ -186,9 +197,8 @@ test("seven NHS rooms display distinct local background scenes without replacing
       await show(page,role,view,"populated");
       const image = await page.locator(".main-shell").evaluate(el => getComputedStyle(el,"::before").backgroundImage);
       if (room === "observatory") {
-        // Await the exact owner-approved Chapter I background binaries;
-        // the rejected old photograph must not masquerade as accepted art.
-        expect(image, "Observatory must not render retired wallpaper").not.toContain("data:image/");
+        // Require the exact approved responsive artwork, not retired wallpaper.
+        expectApprovedChapterOne(image, width);
         expect(image).toContain("radial-gradient");
       } else {
         expect(image, room + " must have a local image background").toMatch(/data:image\/(?:svg\+xml|webp)/);
@@ -198,7 +208,7 @@ test("seven NHS rooms display distinct local background scenes without replacing
       await bounds(page);
       await page.screenshot({path:`design-preview/open-plan/wallpaper-${room}-${width}.png`});
     }
-    expect(backgrounds.size, "Every room needs a distinct atmosphere even before Observatory art approval").toBe(7);
+    expect(backgrounds.size, "Every room needs a distinct atmosphere").toBe(7);
   }
 });
 
@@ -248,7 +258,7 @@ test("eye-comfort room lighting dims photography but not working controls", asyn
     }));
     expect(composition.hero).toBe("none");
     expect(composition.scrim).toContain("linear-gradient");
-    expect(composition.fixed, "Unapproved Observatory photograph must remain removed").not.toContain("data:image/");
+    expectApprovedChapterOne(composition.fixed, width);
     expect(composition.fixed).toContain("radial-gradient");
     await bounds(page);
   }

@@ -1,5 +1,16 @@
 import { test, expect } from "@playwright/test";
 import { previewCSS, renderNocturne } from "../helpers/nocturne-render.mjs";
+import { createHash } from "node:crypto";
+
+function expectApprovedChapterOne(background, width) {
+  const images = [...background.matchAll(/url\(["']?(data:image\/[^"')]+)["']?\)/g)];
+  expect(images).toHaveLength(1);
+  const source = images[0][1];
+  expect(source.startsWith("data:image/png;base64,")).toBe(true);
+  const digest = createHash("sha256").update(Buffer.from(source.split(",")[1], "base64")).digest("hex");
+  expect(digest).toBe(width <= 740 ? "700e06d16362e15d3a10500acedf5470d2d1011e6883126ec45e816bb3c0866e" : "e7e59728a863cf96287109481e04653654aa6d9c5104a4a96b45172be8ee5411");
+}
+
 
 // Actual page/shell markup, synthetic reads only. All network traffic is denied.
 async function show(page, role, scenario = "normal", view = "home", section = "") {
@@ -760,8 +771,8 @@ test("Decorative welcome artwork stays in the entrance, not over working surface
       await expect(hero).toBeVisible();
       const heroImage = await hero.evaluate(() => getComputedStyle(document.querySelector(".main-shell"), "::before").backgroundImage);
       if (role === "admin") {
-        expect(heroImage, "Observatory must not restore rejected photography at " + width).not.toContain("data:image/");
-        expect(heroImage, "Observatory interim atmosphere must remain visible").toContain("radial-gradient");
+        expectApprovedChapterOne(heroImage, width);
+        expect(heroImage, "Observatory atmospheric scrim must remain visible").toContain("radial-gradient");
       } else {
         expect(heroImage, "Client arrival keeps photographic atmosphere").toContain("data:image/webp;base64");
       }
@@ -769,16 +780,15 @@ test("Decorative welcome artwork stays in the entrance, not over working surface
       // Capture the complete quoted CSS URL; ending at the first ")" corrupts the image.
       const decoded = await hero.evaluate(async (el,isClient) => {
         const source = getComputedStyle(document.querySelector(".main-shell"), "::before").backgroundImage;
-        const match = source.match(/url\(["'](data:image\/(?:svg\+xml|webp)[^"']+)["']\)/);
+        const match = source.match(/url\(["'](data:image\/(?:svg\+xml|webp|png)[^"']+)["']\)/);
         if (!match) return false;
         const artwork = new Image();
         artwork.src = match[1];
         await artwork.decode();
         return artwork.naturalWidth > 0 && artwork.naturalHeight > 0;
       },role==="client");
-      // Only the client entrance currently has approved image bytes.
-      // Observatory intentionally has no photo URL until source signoff.
-      expect(decoded, role + " entrance image state").toBe(role === "client");
+      // Both entrances must decode their approved local artwork.
+      expect(decoded, role + " entrance image state").toBe(true);
       await expect(page.locator(".nhs-room-brand img")).toHaveJSProperty("naturalWidth", 160);
       const work = page.locator(workSelector);
       await expect(work).toBeVisible();
@@ -786,6 +796,7 @@ test("Decorative welcome artwork stays in the entrance, not over working surface
       const workBackdrop = await work.evaluate(el => getComputedStyle(el).backgroundImage);
       expect(workBackdrop, "Keep busy workspace free of floral artwork").not.toContain("data:image/svg+xml");
       expect(workBackdrop, "Keep the photographic hero out of working surfaces").not.toContain("data:image/webp;base64");
+      expect(workBackdrop).not.toContain("data:image/png;base64");
       expect(await page.evaluate(() => document.documentElement.scrollWidth), role + " overflow at " + width).toBeLessThanOrEqual(width);
       const capture = testInfo.outputPath(role + "-soft-atelier-" + width + ".png");
       await page.screenshot({ path: capture, fullPage: true, animations: "disabled" });
@@ -861,7 +872,7 @@ test("The shared atmosphere carries across every admin and client destination", 
       const stageBackground = await page.locator(".main-shell").evaluate(el =>
         getComputedStyle(el, "::before").backgroundImage);
       if (role === "admin" && room === "observatory") {
-        expect(stageBackground, "Observatory must exclude retired photo").not.toContain("data:image/");
+        expectApprovedChapterOne(stageBackground, width);
         expect(stageBackground).toContain("radial-gradient");
       } else {
         expect(stageBackground,`${view} must retain its original NHS room photograph`).toContain("data:image/webp;base64");
