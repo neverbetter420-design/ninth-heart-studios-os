@@ -3,7 +3,8 @@ import { previewCSS, renderNocturne } from "../helpers/nocturne-render.mjs";
 
 // This uses real Dashboard and LivingStudioHub component source with synthetic
 // records only. It does not authenticate or populate any external account.
-test("approved Command Center chapters use a real content boundary, fixed crossfade and no fake metrics", async ({ page }) => {
+test("approved Command Center chapters use a real content boundary, fixed crossfade and no fake metrics", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
   const { html } = await renderNocturne("admin", "populated", "home");
   await page.route("**/*", route => route.abort());
   for (const width of [1440, 390, 320]) {
@@ -78,6 +79,45 @@ test("approved Command Center chapters use a real content boundary, fixed crossf
     await page.locator(".app-shell").evaluate(el => { el.dataset.nhsCommandChapter = "2"; });
     await expect.poll(() => page.locator(".main-shell").evaluate(el => getComputedStyle(el, "::after").opacity)).toBe("1");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+    // The lower chapter must be passive, fixed and independent of Chapter I.
+    const main = page.locator(".main-shell");
+    const lowerLayer = await main.evaluate(el => {
+      const style = getComputedStyle(el, "::after");
+      return { image: style.backgroundImage, pointerEvents: style.pointerEvents, repeat: style.backgroundRepeat };
+    });
+    expect(lowerLayer.pointerEvents).toBe("none");
+    expect(lowerLayer.repeat).not.toContain("repeat-y");
+    expect(lowerLayer.image).toContain("radial-gradient");
+
+    // Capture only one desktop and one portrait review image across the
+    // two configured browser projects. Static SSR uses synthetic records;
+    // the chapter state is intentionally simulated, not a live scroll-hook test.
+    const isMobileProject = testInfo.project.name.startsWith("mobile");
+    if ((!isMobileProject && width === 1440) || (isMobileProject && width === 390)) {
+      await divider.evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
+      await page.screenshot({
+        path: `design-preview/nhs-at2-owner-gallery/${isMobileProject ? "mobile" : "desktop"}-working-atelier.jpg`,
+        type: "jpeg", quality: 88, fullPage: false, animations: "disabled"
+      });
+    }
+
+    // Test the responsive mapping using harmless, temporary color markers.
+    // Do not persist or install placeholder imagery into the actual app.
+    const shell = page.locator(".app-shell");
+    await shell.evaluate(el => {
+      el.style.setProperty("--nhs-command-chapter-ii-desktop", "linear-gradient(rgb(1, 2, 3), rgb(1, 2, 3))");
+      el.style.setProperty("--nhs-command-chapter-ii-mobile", "linear-gradient(rgb(4, 5, 6), rgb(4, 5, 6))");
+    });
+    const selected = await main.evaluate(el => getComputedStyle(el, "::after").backgroundImage);
+    expect(selected).toContain(width <= 740 ? "rgb(4, 5, 6)" : "rgb(1, 2, 3)");
+    expect(selected).not.toContain(width <= 740 ? "rgb(1, 2, 3)" : "rgb(4, 5, 6)");
+    await shell.evaluate(el => {
+      el.style.removeProperty("--nhs-command-chapter-ii-desktop");
+      el.style.removeProperty("--nhs-command-chapter-ii-mobile");
+      el.dataset.nhsCommandChapter = "1";
+    });
+    await expect.poll(() => main.evaluate(el => getComputedStyle(el, "::after").opacity)).toBe("0");
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
   const duration = await page.locator(".main-shell").evaluate(el => getComputedStyle(el, "::after").transitionDuration);
