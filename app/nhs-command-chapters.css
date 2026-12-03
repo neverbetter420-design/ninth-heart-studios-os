@@ -4,8 +4,8 @@
  * d8d6ceabdeb8b36f783db5bf57d4444e3391821f60d7d03be54dd54516015c3c
  *
  * Scoped ONLY to the Command Center / Admin Observatory.
- * The second chapter's image variable is intentionally UNSET until the
- * background-only chapter-II artwork is made and approved. The initial
+ * Separate desktop and portrait Chapter II asset variables remain unset
+ * until both background-only artworks are separately approved. The initial
  * implementation uses a dark violet / cobalt gradient atmosphere, never
  * the composite screenshot with fabricated KPI/task values.
  */
@@ -20,6 +20,8 @@
   z-index: 0;
   pointer-events: none;
   background-color: #080719;
+  /* Independent responsive art slots; no image URL until owner approval. */
+  --nhs-command-chapter-ii-image: var(--nhs-command-chapter-ii-desktop, none);
   background-image:
     linear-gradient(120deg, rgba(7, 4, 18, .50), rgba(15, 5, 28, .35) 42%, rgba(4, 8, 28, .37) 76%, rgba(4, 7, 19, .58)),
     var(--nhs-command-chapter-ii-image, none),
@@ -148,6 +150,9 @@
 }
 
 @media (max-width: 740px) {
+  .app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity[data-room="observatory"]) > .main-shell::after {
+    --nhs-command-chapter-ii-image: var(--nhs-command-chapter-ii-mobile, none);
+  }
   .app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity[data-room="observatory"])
   #workspace-content .nocturne-command-center .nhs-command-chapter-divider {
     margin: 14px 0 20px;
