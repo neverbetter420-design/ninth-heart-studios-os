@@ -853,49 +853,54 @@ test("Project communication, feedback pins and invoice fields remain readable on
   }
 });
 
-test("The shared atmosphere carries across every admin and client destination", async ({ page }, testInfo) => {
-  test.setTimeout(90000);
-  const width = testInfo.project.name.startsWith("mobile") ? 390 : 1440;
-  await page.setViewportSize({ width, height: 900 });
-  const screens = {
+// Keep all destination assertions and captures, but bound each test to a small batch.
+const atmosphereScreens = {
     admin: ["home", "leads", "lead-detail", "scanner", "clients", "client-detail", "pipeline", "project", "contracts", "contract-detail", "forms", "form-detail", "templates", "template-detail", "muse", "opportunities", "opportunity-detail", "automations", "settings"],
     client: ["home", "portal-projects", "project", "portal-documents", "portal-messages", "portal-files", "portal-approvals", "portal-contracts", "portal-forms"],
   };
-  for (const [role, views] of Object.entries(screens)) {
-    for (const view of views) {
-      await show(page, role, "populated", view);
-      await expect(page.locator(`.nhs-theme-${role}`)).toHaveCSS("color-scheme", "dark");
-      const room = await page.locator(".nhs-room-identity").getAttribute("data-room");
-      // Every room now uses one viewport-fixed, passive photo layer,
-      // including the Observatory. No room photograph belongs to the
-      // scrolling main-shell background anymore.
-      const stageBackground = await page.locator(".main-shell").evaluate(el =>
-        getComputedStyle(el, "::before").backgroundImage);
-      if (role === "admin" && room === "observatory") {
-        expectApprovedChapterOne(stageBackground, width);
-        expect(stageBackground).toContain("radial-gradient");
-      } else {
-        expect(stageBackground,`${view} must retain its original NHS room photograph`).toContain("data:image/webp;base64");
+for (const [role, views] of Object.entries(atmosphereScreens)) {
+  for (let offset = 0; offset < views.length; offset += 5) {
+    const batch = views.slice(offset, offset + 5);
+    test(`The shared atmosphere carries across ${role} destinations: ${batch.join(", ")}`, async ({ page }, testInfo) => {
+      test.setTimeout(90000);
+      const width = testInfo.project.name.startsWith("mobile") ? 390 : 1440;
+      await page.setViewportSize({ width, height: 900 });
+      for (const view of batch) {
+        await show(page, role, "populated", view);
+        await expect(page.locator(`.nhs-theme-${role}`)).toHaveCSS("color-scheme", "dark");
+        const room = await page.locator(".nhs-room-identity").getAttribute("data-room");
+        // Every room now uses one viewport-fixed, passive photo layer,
+        // including the Observatory. No room photograph belongs to the
+        // scrolling main-shell background anymore.
+        const stageBackground = await page.locator(".main-shell").evaluate(el =>
+          getComputedStyle(el, "::before").backgroundImage);
+        if (role === "admin" && room === "observatory") {
+          expectApprovedChapterOne(stageBackground, width);
+          expect(stageBackground).toContain("radial-gradient");
+        } else {
+          expect(stageBackground,`${view} must retain its original NHS room photograph`).toContain("data:image/webp;base64");
+        }
+        await expect(page.locator(".main-shell")).toHaveCSS("position", "relative");
+        expect(await page.locator(".main-shell").evaluate(el => {
+          const layer = getComputedStyle(el, "::before");
+          return { position: layer.position, pointerEvents: layer.pointerEvents, repeat: layer.backgroundRepeat };
+        }), `${view} must have a stationary, non-interactive background`).toMatchObject({
+          position: "fixed", pointerEvents: "none",
+        });
+        expect(await page.locator(".main-shell").evaluate(el =>
+          getComputedStyle(el, "::before").backgroundRepeat), `${view} must not tile its photograph`).not.toContain("repeat-y");
+        if (role === "admin") {
+          expect(await page.locator(".main-shell").evaluate(el=>getComputedStyle(el).backgroundColor.match(/\d+/g).slice(0,3).map(Number).every(v=>v<32))).toBe(true);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `${role} ${view} at ${width}px`).toBeLessThanOrEqual(width);
+        const capture = testInfo.outputPath(`${role}-${view}-${width}.png`);
+        await page.screenshot({ path: capture, fullPage: true, animations: "disabled" });
+        await testInfo.attach(`${role}-${view}-${width}`, { path: capture, contentType: "image/png" });
       }
-      await expect(page.locator(".main-shell")).toHaveCSS("position", "relative");
-      expect(await page.locator(".main-shell").evaluate(el => {
-        const layer = getComputedStyle(el, "::before");
-        return { position: layer.position, pointerEvents: layer.pointerEvents, repeat: layer.backgroundRepeat };
-      }), `${view} must have a stationary, non-interactive background`).toMatchObject({
-        position: "fixed", pointerEvents: "none",
-      });
-      expect(await page.locator(".main-shell").evaluate(el =>
-        getComputedStyle(el, "::before").backgroundRepeat), `${view} must not tile its photograph`).not.toContain("repeat-y");
-      if (role === "admin") {
-        expect(await page.locator(".main-shell").evaluate(el=>getComputedStyle(el).backgroundColor.match(/\d+/g).slice(0,3).map(Number).every(v=>v<32))).toBe(true);
-      }
-      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${role} ${view} at ${width}px`).toBeLessThanOrEqual(width);
-      const capture = testInfo.outputPath(`${role}-${view}-${width}.png`);
-      await page.screenshot({ path: capture, fullPage: true, animations: "disabled" });
-      await testInfo.attach(`${role}-${view}-${width}`, { path: capture, contentType: "image/png" });
-    }
+    });
   }
-});
+}
+
 
 // The Admin Client Workspace must visibly differ from the former all-black workspace.
 test("Client Management retains the photographic hero and an ink directory", async ({ page }) => {
