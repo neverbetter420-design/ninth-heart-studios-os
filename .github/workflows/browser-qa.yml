@@ -11,6 +11,7 @@ on:
       - 'tests/helpers/**'
       - 'playwright.config.mjs'
       - 'playwright.visual.config.mjs'
+      - 'playwright.command-chapters.config.mjs'
       - '.github/workflows/browser-qa.yml'
   workflow_dispatch:
     inputs:
@@ -70,7 +71,7 @@ jobs:
         run: node scripts/verify-live-auth-release.mjs
 
       - name: Install isolated Playwright test runner
-        run: npm install --no-save --package-lock=false @playwright/test@1.56.1
+        run: npm install --no-save --package-lock=false @playwright/test@1.56.1 @axe-core/playwright@4.14.0
 
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
@@ -113,6 +114,15 @@ jobs:
 
       - name: Test navigation in desktop and mobile Chromium
         run: npx playwright test
+
+      - name: Upload small NHS AT2 owner screenshot gallery
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nhs-at2-owner-gallery
+          path: design-preview/nhs-at2-owner-gallery/
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Upload failure screenshots and traces
         if: always()
