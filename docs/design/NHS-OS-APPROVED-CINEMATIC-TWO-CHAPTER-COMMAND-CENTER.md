@@ -1,5 +1,7 @@
 # NHS OS Command Center · APPROVED CINEMATIC TWO-CHAPTER MOCKUP
 
+**December 3 update:** The owner supplied and approved the separate Chapter II master. See [the Chapter II artwork handoff](nhs-chapter2-artwork-handoff.md) for the exact source, three responsive exports and activation details. The missing-art statements below describe the November checkpoint and are superseded by that handoff.
+
 **Owner approval:** Explicit “approved” on November 18, 2026, immediately after the two-chapter Command Center mockup was shown.
 
 ## Exact visual source of truth

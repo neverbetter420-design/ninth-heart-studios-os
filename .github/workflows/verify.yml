@@ -47,6 +47,7 @@ jobs:
           npm run verify:release-preflight
           node scripts/verify-nhs-at2-activation.mjs
           node scripts/verify-nhs-command-art.mjs
+          node scripts/verify-nhs-chapter2-artwork.mjs
       - name: Production build
         run: npm run build
 

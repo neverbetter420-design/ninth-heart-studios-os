@@ -1,125 +1,220 @@
+import { mkdirSync, readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import ts from "typescript";
 import { previewCSS, renderNocturne } from "../helpers/nocturne-render.mjs";
 
-// This uses real Dashboard and LivingStudioHub component source with synthetic
-// records only. It does not authenticate or populate any external account.
-test("approved Command Center chapters use a real content boundary, fixed crossfade and no fake metrics", async ({ page }, testInfo) => {
-  test.setTimeout(90_000);
+// Repeated embedded image bytes make action traces enormous. The suite emits
+// focused review screenshots and retains ordinary failure screenshots instead.
+test.use({ trace: "off", video: "off" });
+
+// Real app components and exact committed artwork, with synthetic records only.
+// The source hook harness below executes its actual effect and event listeners;
+// this is an offline browser check, not authenticated React hydration acceptance.
+const atmosphereCode = ts.transpileModule(readFileSync("components/CommandChapterAtmosphere.tsx", "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const artDimensions = {
+  desktop: [2560, 1440],
+  tablet: [1536, 2048],
+  mobile: [941, 1972],
+};
+const viewports = [
+  { width: 1440, height: 900, art: "desktop" },
+  { width: 1024, height: 1366, art: "tablet" },
+  { width: 1180, height: 1540, art: "tablet" },
+  { width: 1181, height: 1540, art: "desktop" },
+  { width: 1024, height: 768, art: "desktop" },
+  { width: 741, height: 1000, art: "tablet" },
+  { width: 740, height: 1000, art: "mobile" },
+  { width: 390, height: 844, art: "mobile" },
+  { width: 320, height: 900, art: "mobile" },
+];
+
+async function show(page) {
   const { html } = await renderNocturne("admin", "populated", "home");
   await page.route("**/*", route => route.abort());
-  for (const width of [1440, 390, 320]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.setContent('<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>' + html + '</body></html>');
-    await page.addStyleTag({ content: previewCSS });
+  await page.setContent('<!doctype html><html lang="en"><head><title>NHS OS Chapter II review</title><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>' + html + '</body></html>');
+  await page.addStyleTag({ content: previewCSS });
+  await page.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, 0); });
+}
+
+async function chapterArt(page) {
+  return page.locator(".main-shell").evaluate(async el => {
+    const style = getComputedStyle(el, "::after");
+    const sources = style.backgroundImage.match(/data:image\/webp;base64,[A-Za-z0-9+/=]+/g) ?? [];
+    const dimensions = [];
+    for (const source of sources) {
+      const image = new Image();
+      image.src = source;
+      await image.decode();
+      dimensions.push([image.naturalWidth, image.naturalHeight]);
+    }
+    return { dimensions, position: style.position, size: style.backgroundSize,
+      repeat: style.backgroundRepeat, pointerEvents: style.pointerEvents,
+      transform: style.transform, height: style.height, opacity: style.opacity,
+      transitionDuration: style.transitionDuration, backgroundPosition: style.backgroundPosition };
+  });
+}
+
+async function installAtmosphereHook(page) {
+  await page.evaluate(code => {
+    let cleanup;
+    const module = { exports: {} };
+    const localRequire = name => {
+      if (name !== "react") throw new Error("Unexpected atmosphere import: " + name);
+      return { useEffect(effect) { cleanup = effect(); } };
+    };
+    new Function("require", "module", "exports", code)(localRequire, module, module.exports);
+    module.exports.CommandChapterAtmosphere();
+    window.__cleanupChapterAtmosphere = () => cleanup?.();
+  }, atmosphereCode);
+}
+
+test("approved chapter artwork decodes at each responsive breakpoint without cropping or changing Chapter I", async ({ page }) => {
+  test.setTimeout(120_000);
+  await show(page);
+  for (const viewport of viewports) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
     const hero = page.locator('.nocturne-command-center [data-nhs-command-scene="welcome"]');
     const divider = page.locator("#nhs-command-chapter-ii");
-    const chapterTwo = page.locator('.nocturne-command-center [data-nhs-command-scene="workroom"]');
+    const workroom = page.locator('.nocturne-command-center [data-nhs-command-scene="workroom"]');
     await expect(hero).toBeVisible();
     await expect(divider.getByRole("heading", { name: "The Working Atelier" })).toBeVisible();
-    await expect(chapterTwo).toBeVisible();
-    await expect(hero.getByText("Studio Pulse")).toBeVisible();
-    await expect(chapterTwo.getByText("Next 3 actions")).toBeVisible();
+    await expect(workroom.getByText("Next 3 actions")).toBeVisible();
+
     const geometry = await page.evaluate(() => {
       const hero = document.querySelector('[data-nhs-command-scene="welcome"]');
       const divider = document.getElementById("nhs-command-chapter-ii");
       const work = document.querySelector('[data-nhs-command-scene="workroom"]');
       const shell = document.querySelector(".main-shell");
-      const after = getComputedStyle(shell, "::after");
+      const before = getComputedStyle(shell, "::before");
       const legacy = getComputedStyle(document.querySelector(".nocturne-command-center"), "::before");
-      return {
-        heroBottom: hero.getBoundingClientRect().bottom,
-        dividerTop: divider.getBoundingClientRect().top,
-        dividerBottom: divider.getBoundingClientRect().bottom,
-        workTop: work.getBoundingClientRect().top,
-        backgroundFixed: after.position,
-        backgroundSize: after.backgroundSize,
-        backgroundOpacity: after.opacity,
-        chapterFallbackArtwork: getComputedStyle(shell, "::before").backgroundImage,
-        chapterOnePosition: getComputedStyle(shell, "::before").position,
-        chapterOneSize: getComputedStyle(shell, "::before").backgroundSize,
-        legacyOverlayContent: legacy.content,
-        legacyOverlayImage: legacy.backgroundImage,
-        heroPaddingTop: getComputedStyle(hero).paddingTop,
-        heroBorderWidth: getComputedStyle(hero).borderTopWidth,
-        heroBackground: getComputedStyle(hero).backgroundImage,
-        docWidth: document.documentElement.scrollWidth
-      };
+      return { heroBottom: hero.getBoundingClientRect().bottom,
+        dividerTop: divider.getBoundingClientRect().top, dividerBottom: divider.getBoundingClientRect().bottom,
+        workTop: work.getBoundingClientRect().top, chapterOneImage: before.backgroundImage,
+        chapterOnePosition: before.position, chapterOneSize: before.backgroundSize,
+        legacyOverlayContent: legacy.content, legacyOverlayImage: legacy.backgroundImage,
+        heroPaddingTop: getComputedStyle(hero).paddingTop, heroBorderWidth: getComputedStyle(hero).borderTopWidth,
+        heroBackground: getComputedStyle(hero).backgroundImage, docWidth: document.documentElement.scrollWidth };
     });
     expect(geometry.dividerTop).toBeGreaterThanOrEqual(geometry.heroBottom - 2);
     expect(geometry.workTop).toBeGreaterThanOrEqual(geometry.dividerBottom - 2);
-    expect(geometry.backgroundFixed).toBe("fixed");
-    expect(geometry.backgroundSize).toContain("contain");
-    expect(geometry.backgroundOpacity).toBe("0");
-    // Verify the approved responsive image, not the retired photograph.
-    expect(geometry.chapterFallbackArtwork).toContain("data:image/png;base64,");
-    const decoded = await page.locator(".main-shell").evaluate(async el => {
-      const match = getComputedStyle(el, "::before").backgroundImage.match(/data:image\/png;base64,[A-Za-z0-9+/=]+/);
-      if (!match) return null;
+    expect(geometry.chapterOnePosition).toBe("fixed");
+    expect(geometry.chapterOneSize.split(",")[1].trim()).toBe("contain");
+    expect(geometry.chapterOneImage).toContain("data:image/png;base64,");
+    expect(geometry.chapterOneImage).not.toContain("data:image/webp");
+    const chapterOne = await page.locator(".main-shell").evaluate(async el => {
       const image = new Image();
-      image.src = match[0];
+      image.src = getComputedStyle(el, "::before").backgroundImage.match(/data:image\/png;base64,[A-Za-z0-9+/=]+/)[0];
       await image.decode();
       return [image.naturalWidth, image.naturalHeight];
     });
-    expect(decoded).toEqual(width <= 740 ? [942, 1670] : [1672, 941]);
-    expect(geometry.chapterOnePosition).toBe("fixed");
-    expect(geometry.chapterOneSize).toContain("contain");
-    expect(geometry.chapterFallbackArtwork).not.toContain("data:image/webp");
-    expect(geometry.chapterFallbackArtwork).toContain("radial-gradient");
+    expect(chapterOne).toEqual(viewport.width <= 740 ? [942, 1670] : [1672, 941]);
     expect(geometry.heroBorderWidth).toBe("0px");
     expect(geometry.heroBackground).toBe("none");
     expect(geometry.legacyOverlayContent).toBe("none");
     expect(geometry.legacyOverlayImage).toBe("none");
-    if (width <= 740) {
-      expect(Number.parseFloat(geometry.heroPaddingTop), "mobile chapter should not have oversized empty top gutter").toBeLessThanOrEqual(44);
-    }
-    expect(geometry.docWidth).toBeLessThanOrEqual(width);
+    if (viewport.width <= 740) expect(Number.parseFloat(geometry.heroPaddingTop)).toBeLessThanOrEqual(44);
+    expect(geometry.docWidth).toBeLessThanOrEqual(viewport.width);
 
-    // Preview is static SSR. Simulate the client hook's attribute assignment
-    // to verify the final stylesheet visibly switches chapters.
-    await page.locator(".app-shell").evaluate(el => { el.dataset.nhsCommandChapter = "2"; });
-    await expect.poll(() => page.locator(".main-shell").evaluate(el => getComputedStyle(el, "::after").opacity)).toBe("1");
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const lower = await chapterArt(page);
+    expect(lower.dimensions, `${viewport.width}x${viewport.height} must decode the committed ${viewport.art} WebP`).toEqual([artDimensions[viewport.art]]);
+    expect(lower.position).toBe("fixed");
+    expect(lower.size.split(",")[1].trim()).toBe("contain");
+    expect(lower.pointerEvents).toBe("none");
+    expect(lower.repeat).not.toContain("repeat-y");
+    expect(lower.transform).toBe("none");
+    expect(lower.opacity).toBe("0");
+    expect(lower.transitionDuration).toBe("0.8s");
+  }
+});
 
-    // The lower chapter must be passive, fixed and independent of Chapter I.
-    const main = page.locator(".main-shell");
-    const lowerLayer = await main.evaluate(el => {
-      const style = getComputedStyle(el, "::after");
-      return { image: style.backgroundImage, pointerEvents: style.pointerEvents, repeat: style.backgroundRepeat };
-    });
-    expect(lowerLayer.pointerEvents).toBe("none");
-    expect(lowerLayer.repeat).not.toContain("repeat-y");
-    expect(lowerLayer.image).toContain("radial-gradient");
-
-    // Capture only one desktop and one portrait review image across the
-    // two configured browser projects. Static SSR uses synthetic records;
-    // the chapter state is intentionally simulated, not a live scroll-hook test.
-    const isMobileProject = testInfo.project.name.startsWith("mobile");
-    if ((!isMobileProject && width === 1440) || (isMobileProject && width === 390)) {
-      await divider.evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
-      await page.screenshot({
-        path: `design-preview/nhs-at2-owner-gallery/${isMobileProject ? "mobile" : "desktop"}-working-atelier.jpg`,
-        type: "jpeg", quality: 88, fullPage: false, animations: "disabled"
-      });
-    }
-
-    // Test the responsive mapping using harmless, temporary color markers.
-    // Do not persist or install placeholder imagery into the actual app.
+test("actual chapter effect follows the halfway content boundary, reverses on scroll, handles resize and cleans up", async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  for (const viewport of [viewports[0], viewports[1], viewports[7]]) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await show(page);
+    await installAtmosphereHook(page);
     const shell = page.locator(".app-shell");
-    await shell.evaluate(el => {
-      el.style.setProperty("--nhs-command-chapter-ii-desktop", "linear-gradient(rgb(1, 2, 3), rgb(1, 2, 3))");
-      el.style.setProperty("--nhs-command-chapter-ii-mobile", "linear-gradient(rgb(4, 5, 6), rgb(4, 5, 6))");
+    // A tall tablet can already show the narrative divider at entry. Honor
+    // that semantic boundary instead of assuming every viewport starts in I.
+    const entryChapter = await page.locator("#nhs-command-chapter-ii").evaluate(el =>
+      el.getBoundingClientRect().top <= innerHeight * .46 ? "2" : "1");
+    await expect(shell).toHaveAttribute("data-nhs-command-chapter", entryChapter);
+    const original = await chapterArt(page);
+    const heroTop = await page.locator('[data-nhs-command-scene="welcome"]').evaluate(el => el.getBoundingClientRect().top);
+    await page.locator("#nhs-command-chapter-ii").evaluate(el => {
+      scrollTo(0, scrollY + el.getBoundingClientRect().top - innerHeight * .46 + 40);
     });
-    const selected = await main.evaluate(el => getComputedStyle(el, "::after").backgroundImage);
-    expect(selected).toContain(width <= 740 ? "rgb(4, 5, 6)" : "rgb(1, 2, 3)");
-    expect(selected).not.toContain(width <= 740 ? "rgb(1, 2, 3)" : "rgb(4, 5, 6)");
-    await shell.evaluate(el => {
-      el.style.removeProperty("--nhs-command-chapter-ii-desktop");
-      el.style.removeProperty("--nhs-command-chapter-ii-mobile");
-      el.dataset.nhsCommandChapter = "1";
+    await expect(shell).toHaveAttribute("data-nhs-command-chapter", "2");
+    await expect.poll(() => page.locator(".main-shell").evaluate(el => getComputedStyle(el, "::after").opacity)).toBe("1");
+    const lower = await chapterArt(page);
+    expect(lower.dimensions).toEqual([artDimensions[viewport.art]]);
+    for (const key of ["position", "size", "repeat", "pointerEvents", "transform", "height", "backgroundPosition"])
+      expect(lower[key], `${key} must stay stationary during foreground scroll`).toEqual(original[key]);
+    expect(await page.locator('[data-nhs-command-scene="welcome"]').evaluate(el => el.getBoundingClientRect().top)).toBeLessThan(heroTop);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+
+    if (testInfo.project.name === "desktop-chromium") {
+      mkdirSync("design-preview/nhs-at2-owner-gallery", { recursive: true });
+      await page.screenshot({ path: `design-preview/nhs-at2-owner-gallery/${viewport.art}-working-atelier.jpg`,
+        type: "jpeg", quality: 88, fullPage: false, animations: "disabled" });
+    }
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect(shell).toHaveAttribute("data-nhs-command-chapter", entryChapter);
+    await expect.poll(() => page.locator(".main-shell").evaluate(el => getComputedStyle(el, "::after").opacity)).toBe(entryChapter === "1" ? "0" : "1");
+
+    // Run the source cleanup while a scroll update is pending. No queued frame
+    // or retained event listener may recreate the chapter state afterward.
+    await page.evaluate(async () => {
+      window.dispatchEvent(new Event("scroll"));
+      window.__cleanupChapterAtmosphere();
+      scrollTo(0, document.documentElement.scrollHeight);
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     });
-    await expect.poll(() => main.evaluate(el => getComputedStyle(el, "::after").opacity)).toBe("0");
+    await expect(shell).not.toHaveAttribute("data-nhs-command-chapter");
+  }
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await show(page);
+  await installAtmosphereHook(page);
+  await page.locator("#nhs-command-chapter-ii").evaluate(el => scrollTo(0, scrollY + el.getBoundingClientRect().top - 380));
+  await expect(page.locator(".app-shell")).toHaveAttribute("data-nhs-command-chapter", "2");
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await expect(page.locator(".app-shell")).toHaveAttribute("data-nhs-command-chapter", "1");
+  await page.evaluate(() => window.__cleanupChapterAtmosphere());
+});
+
+test("Chapter II keeps keyboard access, WCAG A/AA text controls and reduced-motion/forced-color fallbacks", async ({ page }) => {
+  test.setTimeout(120_000);
+  for (const viewport of [viewports[0], viewports[1], viewports[7], viewports[8]]) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await show(page);
+    await installAtmosphereHook(page);
+    await page.locator("#nhs-command-chapter-ii").evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    await expect(page.locator(".app-shell")).toHaveAttribute("data-nhs-command-chapter", "2");
+    await expect.poll(() => page.locator(".main-shell").evaluate(el => getComputedStyle(el, "::after").opacity)).toBe("1");
+    const workroom = page.locator('[data-nhs-command-scene="workroom"]');
+    const links = workroom.locator('a[href]');
+    expect(await links.count()).toBeGreaterThan(0);
+    await links.first().focus();
+    await expect(links.first()).toBeFocused();
+    await page.keyboard.press("Tab");
+    expect(await workroom.evaluate(el => el.contains(document.activeElement))).toBe(true);
+    const result = await new AxeBuilder({ page })
+      .include("#nhs-command-chapter-ii")
+      .include('[data-nhs-command-scene="workroom"]')
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    expect(result.violations.map(v => ({ id: v.id, targets: v.nodes.map(n => n.target) })), `${viewport.width}px Chapter II`).toEqual([]);
+    await page.evaluate(() => window.__cleanupChapterAtmosphere());
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const duration = await page.locator(".main-shell").evaluate(el => getComputedStyle(el, "::after").transitionDuration);
-  expect(duration).toBe("0s");
+  expect((await chapterArt(page)).transitionDuration).toBe("0s");
+  await page.emulateMedia({ forcedColors: "active" });
+  expect(await page.locator(".main-shell").evaluate(el => getComputedStyle(el, "::after").display)).toBe("none");
+  await expect(page.locator("#nhs-command-chapter-ii").getByRole("heading", { name: "The Working Atelier" })).toBeVisible();
+  const link = page.locator('[data-nhs-command-scene="workroom"] a[href]').first();
+  await link.focus();
+  await expect(link).toBeFocused();
 });

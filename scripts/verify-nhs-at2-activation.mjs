@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 
-const read = file => readFileSync(file, "utf8");
+// Git for Windows may check out CRLF; validate the same import order on all hosts.
+const read = file => readFileSync(file, "utf8").replaceAll("\r\n", "\n");
 const hash = b => createHash("sha256").update(b).digest("hex");
 const manifest = JSON.parse(read("docs/design/nhs-at2-assets.json"));
 const active = read("app/living-atelier-artwork-active.css");

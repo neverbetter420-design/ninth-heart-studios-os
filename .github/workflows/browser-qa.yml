@@ -11,6 +11,7 @@ on:
       - 'tests/helpers/**'
       - 'playwright.config.mjs'
       - 'playwright.visual.config.mjs'
+      - 'playwright.command-chapters.config.mjs'
       - '.github/workflows/browser-qa.yml'
   workflow_dispatch:
     inputs:
@@ -70,7 +71,7 @@ jobs:
         run: node scripts/verify-live-auth-release.mjs
 
       - name: Install isolated Playwright test runner
-        run: npm install --no-save --package-lock=false @playwright/test@1.56.1
+        run: npm install --no-save --package-lock=false @playwright/test@1.56.1 @axe-core/playwright@4.14.0
 
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
