@@ -1,0 +1,35 @@
+{
+  "master": {
+    "file": "docs/design/source/3D04F366-E993-48D8-ABB2-EB0A93670E3F.jpeg",
+    "width": 1536,
+    "height": 864,
+    "sha256": "ff59fd21098e6d5eb79aa17db4419f30b8fa58c7f3fb08c1a5c9e02af42e88dd"
+  },
+  "method": "Desktop: uniform upscale. Portrait: uniformly scaled original upper/lower halves, feathered at the empty central seam around an extended dark reading field. No generated artwork, cropping, or stretching.",
+  "assets": [
+    {
+      "device": "desktop",
+      "file": "nhs-command-chapter2-desktop.webp",
+      "width": 2560,
+      "height": 1440,
+      "bytes": 166866,
+      "sha256": "8675b3cfc98f962cfa6008d3c2e803a3eb870e85cb0bcf9824fd532a2cdfa85a"
+    },
+    {
+      "device": "tablet",
+      "file": "nhs-command-chapter2-tablet.webp",
+      "width": 1536,
+      "height": 2048,
+      "bytes": 93524,
+      "sha256": "fdc5ae046788a0029a1956b250dcb9ffa739fc7a5e440d2a830ca9329df529e0"
+    },
+    {
+      "device": "mobile",
+      "file": "nhs-command-chapter2-mobile.webp",
+      "width": 941,
+      "height": 1972,
+      "bytes": 47304,
+      "sha256": "da7c43aec77818b3b5c0f071c73df8e2c4f88c456da7792f2aa046b9ca1fef2f"
+    }
+  ]
+}
