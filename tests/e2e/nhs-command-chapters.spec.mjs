@@ -118,6 +118,31 @@ test("approved chapter artwork decodes at each responsive breakpoint without cro
     if (viewport.width <= 740) expect(Number.parseFloat(geometry.heroPaddingTop)).toBeLessThanOrEqual(44);
     expect(geometry.docWidth).toBeLessThanOrEqual(viewport.width);
 
+    // Framed Chapter II panels must not inherit the zero-gutter legacy pilot.
+    const panelLayout = await workroom.evaluate(el => {
+      const panels = [...el.querySelectorAll(".dashboard-grid > :is(.action-panel, .project-panel)")];
+      const orbit = el.querySelector(".nhs-priority-halo__orbit");
+      return { panels: panels.map(panel => {
+        const bounds = panel.getBoundingClientRect();
+        const heading = panel.querySelector(".panel-heading").getBoundingClientRect();
+        return { left: heading.left - bounds.left, right: bounds.right - heading.right };
+      }), orbitWidth: orbit.getBoundingClientRect().width,
+        nodeSizes: [...orbit.querySelectorAll(".nhs-priority-halo__node")].map(node => {
+          const { width, height } = node.getBoundingClientRect();
+          return [width, height];
+        }) };
+    });
+    expect(panelLayout.panels).toHaveLength(2);
+    for (const panel of panelLayout.panels) {
+      expect(panel.left, `${viewport.width}px panel left gutter`).toBeGreaterThanOrEqual(16);
+      expect(panel.right, `${viewport.width}px panel right gutter`).toBeGreaterThanOrEqual(16);
+    }
+    if (viewport.width <= 740) expect(panelLayout.orbitWidth).toBeLessThanOrEqual(178);
+    for (const [width, height] of panelLayout.nodeSizes) {
+      expect(width).toBeGreaterThanOrEqual(42);
+      expect(height).toBeGreaterThanOrEqual(42);
+    }
+
     const lower = await chapterArt(page);
     expect(lower.dimensions, `${viewport.width}x${viewport.height} must decode the committed ${viewport.art} WebP`).toEqual([artDimensions[viewport.art]]);
     expect(lower.position).toBe("fixed");

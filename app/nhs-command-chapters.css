@@ -154,6 +154,50 @@
   backdrop-filter: blur(28px) saturate(145%);
 }
 
+/* Restore an inner reading gutter after the older unframed pilot set panel
+ * padding to zero. Scope to Chapter II: Chapter I and the other rooms keep
+ * their independently reviewed compositions. */
+.app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity[data-room="observatory"])
+#workspace-content .nocturne-command-center [data-nhs-command-scene="workroom"]
+.dashboard-grid > :is(.action-panel, .project-panel) {
+  padding: clamp(16px, 2vw, 28px);
+}
+.app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity[data-room="observatory"])
+#workspace-content .nocturne-command-center [data-nhs-command-scene="workroom"]
+.dashboard-grid > :is(.action-panel, .project-panel)::before {
+  margin-bottom: 12px;
+}
+.app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity[data-room="observatory"])
+#workspace-content .nocturne-command-center [data-nhs-command-scene="workroom"]
+.project-panel .project-list {
+  padding-inline: 0;
+}
+.app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity[data-room="observatory"])
+#workspace-content .nocturne-command-center [data-nhs-command-scene="workroom"]
+.nhs-priority-halo {
+  gap: clamp(12px, 2vw, 26px);
+  padding-block: 12px 6px;
+}
+@media (min-width: 900px) and (max-width: 1180px) {
+  .app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity[data-room="observatory"])
+  #workspace-content .nocturne-command-center [data-nhs-command-scene="workroom"]
+  .nhs-priority-halo {
+    grid-template-columns: minmax(150px, .9fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 740px) {
+  .app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity[data-room="observatory"])
+  #workspace-content .nocturne-command-center [data-nhs-command-scene="workroom"]
+  .nhs-priority-halo__orbit {
+    max-width: 178px;
+  }
+  .app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity[data-room="observatory"])
+  #workspace-content .nocturne-command-center [data-nhs-command-scene="workroom"]
+  .nhs-priority-halo__detail {
+    padding-block: 4px 0;
+  }
+}
+
 @media (min-width: 741px) and (max-width: 1180px) and (orientation: portrait) {
   .app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity[data-room="observatory"]) > .main-shell::after {
     --nhs-command-chapter-ii-image: var(--nhs-command-chapter-ii-tablet, none);
