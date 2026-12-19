@@ -801,3 +801,97 @@
 @media(max-width:520px){
  .app-shell.nhs-theme-client.nhs-open-plan #workspace-content .atelier-resource-row-content{padding-left:42px;}
 }
+
+/* Electric Conservatory · lead inbox only. Keep the parent breadcrumb usable
+   and bring the ranked conversation into view before the first scroll. */
+.app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity[data-room="electric"]):has(.lead-inbox-panel) {
+  @media (max-width: 740px) {
+    & .nhs-context-bar {
+      min-height: 0;
+      padding: 9px clamp(8px, 3vw, 18px) 6px;
+      gap: 5px;
+      & .nhs-context-location { flex-basis: 100%; }
+      & .nhs-breadcrumbs a { display: inline-flex; align-items: center; min-height: 24px; }
+      & :is(.nhs-room-launcher, .nhs-context-account) { gap: clamp(5px, 1.8vw, 12px); }
+      & :is(.nhs-rooms-trigger, .nhs-muse-shortcut, .nhs-sign-out) {
+        min-height: 44px;
+        padding: 8px clamp(6px, 2vw, 14px);
+        gap: 5px;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+    }
+  }
+  @media (max-width: 420px) {
+    & .nhs-rooms-trigger > span:first-child, & .nhs-sign-out > span { display: none; }
+  }
+  @media (max-width: 365px) {
+    & .nhs-muse-shortcut > span { display: none; }
+  }
+  & #workspace-content .nocturne-leads {
+    & > .lead-editorial-heading {
+      min-height: 0;
+      padding: clamp(20px, 3vw, 50px) clamp(8px, 2vw, 32px);
+      margin: 0;
+      gap: 16px;
+      border: 0;
+      & h2 { font-size: clamp(32px, 4vw, 60px); margin-block: 9px; }
+      & .page-description { margin: 0; }
+      & .header-actions { gap: 12px; }
+      & .header-actions a { min-height: 44px; font-size: 12px; border-radius: 24px; padding-inline: 16px; }
+    }
+    & > .metric-grid {
+      margin-block: 0 clamp(22px, 2.5vw, 38px);
+      padding-block: 0;
+      & .metric-card {
+        min-height: 0;
+        padding: clamp(12px, 1.5vw, 22px);
+        gap: 2px 12px;
+        grid-template-rows: auto auto auto;
+        &:nth-last-child(-n+2) { border-bottom: 0; }
+        & strong { margin: 0; font-size: clamp(26px, 2.5vw, 38px); }
+      }
+    }
+    & .lead-inbox-panel {
+      padding: clamp(14px, 2vw, 30px);
+      & .panel-heading { margin: 0; padding-bottom: 14px; }
+      & .lead-inbox-row { padding: 18px 0; }
+      & .lead-primary > small, & .lead-meta-stack > span, & .momentum-pill, & .lead-queue-count { font-size: 11px; }
+      & .lead-primary > span { font-size: 13px; }
+      & .lead-name-line strong { font-size: 16px; }
+      & .lead-open-link { font-size: 13px; gap: 10px; min-height: 44px; }
+    }
+    @media (max-width: 740px) {
+      & > .lead-editorial-heading .header-actions { flex-direction: row; flex-wrap: wrap; justify-content: start; gap: 8px; }
+      & > .lead-editorial-heading .header-actions a { padding-inline: clamp(9px, 3vw, 16px); gap: 6px; }
+      & > .metric-grid .metric-card {
+        grid-template-columns: minmax(0, 1fr) auto;
+        padding: 11px 9px;
+        gap: 2px 4px;
+        & .metric-symbol { grid-area: 2 / 2; width: 29px; height: 29px; align-self: center; }
+        & .metric-symbol svg { width: 18px; height: 18px; }
+        & p { grid-area: 1 / 1 / 2 / -1; }
+        & strong { grid-area: 2 / 1; }
+        & > span:last-child { grid-area: 3 / 1 / 4 / -1; }
+      }
+      & .lead-inbox-panel .panel-heading h3 { font-size: 22px; }
+      & .lead-inbox-row { row-gap: 6px; }
+    }
+    @media (forced-colors: none) and (prefers-contrast: no-preference) and (not (prefers-reduced-transparency: reduce)) {
+      & > .metric-grid, & .lead-inbox-panel {
+        background: linear-gradient(125deg, rgba(10, 16, 40, .72), rgba(10, 8, 24, .53));
+        border: 1px solid var(--nhs-quiet-rule);
+        border-radius: 20px;
+      }
+      & > .metric-grid {
+        background: linear-gradient(118deg, rgba(9, 12, 34, .72), rgba(6, 9, 26, .42));
+      }
+      & .lead-scanner-link {
+        color: #d6e8ff;
+        background: rgba(11, 23, 48, .78);
+        border: 1px solid var(--nhs-quiet-rule);
+      }
+      & .lead-open-link { color: #aedaff; }
+    }
+  }
+}

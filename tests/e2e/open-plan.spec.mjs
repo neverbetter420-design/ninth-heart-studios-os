@@ -448,3 +448,28 @@ test("dense explanations stay optional across rooms while records and actions re
     await bounds(page);
   }
 });
+
+test("Electric Conservatory keeps the first ranked lead reachable beside compact entry controls", async ({ page }) => {
+  await show(page, "admin", "leads");
+  const open = page.locator(".lead-open-link").first();
+  await expect(open).toHaveAttribute("href", /^\/leads\//);
+  await expect(page.locator(".lead-capture-jump")).toHaveAttribute("href", "#quick-capture");
+  await expect(page.locator("#quick-capture")).toHaveCount(1);
+  for (const [width, height] of [[320, 700], [390, 844], [430, 932], [768, 1024], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await bounds(page);
+    const actions = page.locator(".lead-editorial-heading .header-actions a");
+    await expect(actions).toHaveCount(2);
+    for (const action of [...await actions.all(), open]) {
+      const box = await action.boundingBox();
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      if (width >= 390) expect(box.y + box.height, 'action below fold at ' + width).toBeLessThanOrEqual(height);
+    }
+    if (width <= 430) {
+      const rooms = await launcher(page).boundingBox();
+      const signOut = await page.locator(".nhs-sign-out").boundingBox();
+      expect(Math.abs(rooms.y - signOut.y)).toBeLessThan(4);
+      await expect(page.locator(".nhs-breadcrumbs a").first()).toBeVisible();
+    }
+  }
+});
