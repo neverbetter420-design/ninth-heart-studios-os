@@ -402,3 +402,94 @@
     padding-top: clamp(26px, 4svh, 44px);
   }
 }
+
+/* Phone entry: the home breadcrumb repeats the title immediately below it.
+ * Keep it available to assistive technology, without consuming a third row.
+ * Scope to the actual dashboard so other Observatory routes keep their trail. */
+@media (max-width: 740px) {
+  .app-shell.nhs-theme-admin.nhs-open-plan:has(.nocturne-command-center) .nhs-context-bar {
+    min-height: 0;
+    padding: 10px clamp(8px, 3vw, 18px);
+    gap: 6px;
+    & .nhs-context-location {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      min-width: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    & :is(.nhs-room-launcher, .nhs-context-account) { gap: clamp(5px, 1.8vw, 12px); }
+    & :is(.nhs-rooms-trigger, .nhs-muse-shortcut, .nhs-sign-out) {
+      min-height: 44px;
+      padding: 8px clamp(7px, 2.2vw, 14px);
+      gap: 5px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+  }
+  .app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity[data-room="observatory"]) #workspace-content .nocturne-command-center.velvet-atelier-pilot
+  .nocturne-overview[data-nhs-command-scene="welcome"] .living-status {
+    grid-template-columns: minmax(0, 1fr) clamp(96px, 28vw, 116px);
+    grid-template-rows: auto auto auto;
+    gap: 6px 12px;
+    & .living-status__eyebrow { align-self: end; }
+    & .living-status__progress {
+      grid-column: 1;
+      grid-row: 2;
+      align-self: start;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    & .living-status__progress-heading {
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    /* The dial already displays this percentage. Keep the accessible value. */
+    & .living-status__progress-heading strong {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    & .living-status__metrics { grid-row: 3; }
+    & .living-status__metric dt { font-size: 12px; }
+    & .living-status__metric dd { gap: 2px; }
+    & .living-status__metric dd span, & .living-status__progress small { font-size: 10px; }
+    & .living-status__progress a { display: inline-block; padding-block: 6px; }
+  }
+  .app-shell.nhs-theme-admin.nhs-open-plan #workspace-content .nocturne-command-center.velvet-atelier-pilot
+  #nhs-observatory.nocturne-overview {
+    & .nocturne-welcome-copy { padding-inline: 12px; }
+    & :is(.nhs-command-entry, .nocturne-capture) {
+      min-height: 44px;
+      padding-inline: clamp(6px, 2.4vw, 12px);
+      gap: 6px;
+    }
+  }
+  /* Keep the fine edge ornament visible outside the reading area. */
+  @media (forced-colors: none) and (prefers-contrast: no-preference) and (not (prefers-reduced-transparency: reduce)) {
+    .app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity[data-room="observatory"])
+    #workspace-content .nocturne-command-center.velvet-atelier-pilot .nocturne-overview[data-nhs-command-scene="welcome"] {
+      & .living-status {
+        background: linear-gradient(155deg, rgba(23, 15, 43, .32), rgba(6, 7, 25, .65) 82%);
+      }
+      & .living-orbit__link {
+        background: linear-gradient(120deg, rgba(20, 14, 41, .46), rgba(7, 8, 26, .56));
+        font-size: 12px;
+      }
+    }
+  }
+}
+@media (max-width: 420px) {
+  .app-shell.nhs-theme-admin.nhs-open-plan:has(.nocturne-command-center) .nhs-context-bar {
+    & .nhs-rooms-trigger > span:first-child, & .nhs-sign-out > span { display: none; }
+  }
+}
+@media (max-width: 365px) {
+  .app-shell.nhs-theme-admin.nhs-open-plan:has(.nocturne-command-center) .nhs-context-bar {
+    & .nhs-muse-shortcut > span { display: none; }
+    & :is(.nhs-rooms-trigger, .nhs-muse-shortcut, .nhs-sign-out) { padding-inline: 6px; }
+  }
+}

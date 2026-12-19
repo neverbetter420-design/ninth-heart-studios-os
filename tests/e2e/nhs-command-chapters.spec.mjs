@@ -155,6 +155,36 @@ test("approved chapter artwork decodes at each responsive breakpoint without cro
   }
 });
 
+test("Chapter I phone entry keeps account controls together and the Pulse summary beside the dial", async ({ page }) => {
+  await show(page);
+  for (const [width, height] of [[320, 700], [360, 800], [375, 812], [390, 844], [430, 932], [740, 1000]]) {
+    await page.setViewportSize({ width, height });
+    const layout = await page.evaluate(() => {
+      const rect = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
+      return {
+        bar: rect(".nhs-context-bar"),
+        controls: [".nhs-room-brand", ".nhs-rooms-trigger", ".nhs-muse-shortcut", ".nhs-sign-out"].map(rect),
+        progress: rect(".living-status__progress"), dial: rect(".nhs-command-pulse-dial"),
+        metrics: rect(".living-status__metrics"), links: rect(".living-orbit"),
+        scrollWidth: document.documentElement.scrollWidth,
+      };
+    });
+    expect(layout.scrollWidth).toBeLessThanOrEqual(width);
+    expect(layout.bar.height, width + "px account bar").toBeLessThanOrEqual(76);
+    for (const [i, control] of layout.controls.entries()) {
+      expect(control.height).toBeGreaterThanOrEqual(44);
+      expect(control.width).toBeGreaterThanOrEqual(44);
+      expect(control.left).toBeGreaterThanOrEqual(i ? layout.controls[i - 1].right : 0);
+      expect(control.right).toBeLessThanOrEqual(width);
+    }
+    expect(layout.progress.right).toBeLessThanOrEqual(layout.dial.left);
+    expect(layout.progress.top).toBeLessThan(layout.dial.bottom);
+    expect(layout.metrics.top).toBeGreaterThanOrEqual(Math.max(layout.progress.bottom, layout.dial.bottom));
+    expect(layout.links.top).toBeGreaterThanOrEqual(layout.metrics.bottom);
+    if (width >= 375) expect(layout.links.bottom, width + "px room shortcuts").toBeLessThanOrEqual(height);
+  }
+});
+
 test("actual chapter effect follows the halfway content boundary, reverses on scroll, handles resize and cleans up", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   for (const viewport of [viewports[0], viewports[1], viewports[7]]) {
