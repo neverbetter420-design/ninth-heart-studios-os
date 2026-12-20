@@ -39,7 +39,11 @@ test("NHS AT2 owner gallery: seven rooms, desktop and phone, no cropped borders"
       });
       expect(before.position, room.id + " photo must stay fixed").toBe("fixed");
       expect(before.pointerEvents, room.id + " artwork must not block controls").toBe("none");
-      expect(before.size, room.id + " must show complete image").toContain("contain");
+      if (room.id === "electric" && size.name === "mobile") {
+        expect(before.size.split(",")[1].trim()).toBe("100% 100%");
+      } else {
+        expect(before.size, room.id + " must show complete image").toContain("contain");
+      }
       expect(before.repeat, room.id + " must not tile artwork").not.toContain("repeat-y");
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width);
       if (room.id === "observatory") {

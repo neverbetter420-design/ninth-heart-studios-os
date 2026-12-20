@@ -35,6 +35,7 @@ for (const { file, sha256 } of at2Assets.assets) {
   approvedArtworkHashes.set(file, sha256);
 }
 for (const [file, hash] of [
+  ["nhs-electric-mobile.webp", "f733ecb141cc309b10fcbfb7cf7734ae61e81c8745767018f0af63c12b0ebbff"],
   ["nhs-command-chapter1-desktop.png", "e7e59728a863cf96287109481e04653654aa6d9c5104a4a96b45172be8ee5411"],
   ["nhs-command-chapter1-mobile.png", "700e06d16362e15d3a10500acedf5470d2d1011e6883126ec45e816bb3c0866e"],
   ["nhs-command-chapter2-desktop.webp", "8675b3cfc98f962cfa6008d3c2e803a3eb870e85cb0bcf9824fd532a2cdfa85a"],

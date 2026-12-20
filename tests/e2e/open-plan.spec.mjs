@@ -331,8 +331,13 @@ test("all cinematic rooms stay fixed while glass content scrolls above",async ({
       // Every room photograph must fit in the available viewport; a cover crop
       // cuts off the ornate frame on portrait phones and square tablets.
       const layers=before.size.split(",").map(x=>x.trim());
-      expect(layers[room === "velvet" ? 3 : 1], room + " photo must preserve its entire border").toBe("contain");
-      expect(Number.parseFloat(before.viewportHeight)).toBeGreaterThanOrEqual(518);
+      if (room === "electric" && width === 390) {
+        expect(layers[1]).toBe("100% 100%");
+        expect(Number.parseFloat(before.viewportHeight)).toBe(520 - 89);
+      } else {
+        expect(layers[room === "velvet" ? 3 : 1], room + " photo must preserve its entire border").toBe("contain");
+        expect(Number.parseFloat(before.viewportHeight)).toBeGreaterThanOrEqual(518);
+      }
       if (room === "observatory") {
         // This chapter's approved raw art is not committed yet. Refuse to
         // mistake the rejected photographic wallpaper for the intended frame.
@@ -471,5 +476,47 @@ test("Electric Conservatory keeps the first ranked lead reachable beside compact
       expect(Math.abs(rooms.y - signOut.y)).toBeLessThan(4);
       await expect(page.locator(".nhs-breadcrumbs a").first()).toBeVisible();
     }
+  }
+});
+
+test("Electric inbox pins the verified edge-to-edge portrait only on portrait phones", async ({ page }) => {
+  await show(page, "admin", "leads");
+  const scene = page.locator(".main-shell");
+  const layer = () => scene.evaluate(el => {
+    const style = getComputedStyle(el, "::before");
+    const image = style.backgroundImage.match(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/);
+    return { data: image?.[1], fit: style.backgroundSize.split(",")[1]?.trim(),
+      top: parseFloat(style.top), height: parseFloat(style.height), width: parseFloat(style.width) };
+  });
+  const digest = data => createHash("sha256").update(Buffer.from(data, "base64")).digest("hex");
+  const portrait = "f733ecb141cc309b10fcbfb7cf7734ae61e81c8745767018f0af63c12b0ebbff";
+  for (const [width, height] of [[320, 700], [390, 844], [430, 932], [563, 860], [600, 900]]) {
+    await page.setViewportSize({ width, height });
+    const art = await layer();
+    expect(digest(art.data)).toBe(portrait);
+    expect(art.fit).toBe("100% 100%");
+    expect(art.width).toBe(width);
+    expect(art.top + art.height).toBe(height);
+    await bounds(page);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator(".lead-capture-jump").click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await expect(page.locator("#quick-capture")).toBeInViewport();
+  const bar = await page.locator(".nhs-context-bar").boundingBox();
+  expect(bar.y).toBe(0);
+  expect((await page.locator("#quick-capture").boundingBox()).y).toBeGreaterThanOrEqual(bar.height - 1);
+  for (const [width, height] of [[580, 360], [601, 900], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    const art = await layer();
+    expect(digest(art.data)).not.toBe(portrait);
+    expect(art.fit).toBe("contain");
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const view of ["scanner", "lead-detail"]) {
+    await show(page, "admin", view, "populated");
+    const art = await layer();
+    expect(digest(art.data)).not.toBe(portrait);
+    expect(art.fit).toBe("contain");
   }
 });
