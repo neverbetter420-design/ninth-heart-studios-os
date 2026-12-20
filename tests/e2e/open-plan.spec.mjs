@@ -331,9 +331,9 @@ test("all cinematic rooms stay fixed while glass content scrolls above",async ({
       // Every room photograph must fit in the available viewport; a cover crop
       // cuts off the ornate frame on portrait phones and square tablets.
       const layers=before.size.split(",").map(x=>x.trim());
-      if (room === "electric" && width === 390) {
+      if (room === "electric" || room === "rose") {
         expect(layers[1]).toBe("100% 100%");
-        expect(Number.parseFloat(before.viewportHeight)).toBe(520 - 89);
+        expect(Number.parseFloat(before.viewportHeight)).toBe(520 - (width === 390 ? 89 : 76));
       } else {
         expect(layers[room === "velvet" ? 3 : 1], room + " photo must preserve its entire border").toBe("contain");
         expect(Number.parseFloat(before.viewportHeight)).toBeGreaterThanOrEqual(518);
@@ -479,7 +479,7 @@ test("Electric Conservatory keeps the first ranked lead reachable beside compact
   }
 });
 
-test("Electric inbox pins the verified edge-to-edge portrait only on portrait phones", async ({ page }) => {
+test("Electric inbox pins the verified edge-to-edge portrait on phones and portrait tablets", async ({ page }) => {
   await show(page, "admin", "leads");
   const scene = page.locator(".main-shell");
   const layer = () => scene.evaluate(el => {
@@ -490,7 +490,7 @@ test("Electric inbox pins the verified edge-to-edge portrait only on portrait ph
   });
   const digest = data => createHash("sha256").update(Buffer.from(data, "base64")).digest("hex");
   const portrait = "f733ecb141cc309b10fcbfb7cf7734ae61e81c8745767018f0af63c12b0ebbff";
-  for (const [width, height] of [[320, 700], [390, 844], [430, 932], [563, 860], [600, 900]]) {
+  for (const [width, height] of [[320, 700], [390, 844], [430, 932], [563, 860], [600, 900], [601, 900], [768, 1024]]) {
     await page.setViewportSize({ width, height });
     const art = await layer();
     expect(digest(art.data)).toBe(portrait);
@@ -506,11 +506,11 @@ test("Electric inbox pins the verified edge-to-edge portrait only on portrait ph
   const bar = await page.locator(".nhs-context-bar").boundingBox();
   expect(bar.y).toBe(0);
   expect((await page.locator("#quick-capture").boundingBox()).y).toBeGreaterThanOrEqual(bar.height - 1);
-  for (const [width, height] of [[580, 360], [601, 900], [1440, 900]]) {
+  for (const [width, height] of [[580, 360], [1024, 768], [1440, 900]]) {
     await page.setViewportSize({ width, height });
     const art = await layer();
-    expect(digest(art.data)).not.toBe(portrait);
-    expect(art.fit).toBe("contain");
+    expect(digest(art.data)).toBe("9e01940ec1e2d614f0c222de9b17d38813e2dd7a13415bdc8cc24f7972b921d9");
+    expect(art.fit).toBe("100% 100%");
   }
   await page.setViewportSize({ width: 390, height: 844 });
   for (const view of ["scanner", "lead-detail"]) {
@@ -518,5 +518,59 @@ test("Electric inbox pins the verified edge-to-edge portrait only on portrait ph
     const art = await layer();
     expect(digest(art.data)).not.toBe(portrait);
     expect(art.fit).toBe("contain");
+  }
+});
+
+test("Client and lead indexes expose the first record on phones, portrait tablets and short laptops", async ({page}) => {
+  const sizes = [[390,844], [768,1024], [1024,768], [1231,768], [1280,720], [1366,768], [1440,900], [1920,1080]];
+  for (const view of ["clients","leads"]) {
+    await show(page,"admin",view,"populated");
+    for (const [width,height] of sizes) {
+      await page.setViewportSize({width,height});
+      await bounds(page);
+      const measured = await page.evaluate(() => {
+        const rect = selector => document.querySelector(selector).getBoundingClientRect();
+        const art = getComputedStyle(document.querySelector(".main-shell"),"::before");
+        const action = document.querySelector(".management-client-row a, .lead-open-link");
+        const box = action.getBoundingClientRect();
+        const center = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return {
+          breadcrumb: rect(".nhs-breadcrumbs").height, bottom: box.bottom,
+          accessible: action.contains(center), layerWidth: parseFloat(art.width),
+          layerBottom: parseFloat(art.top) + parseFloat(art.height),
+          fit: art.backgroundSize.split(",")[1].trim(),
+        };
+      });
+      const label = view + " " + width + "x" + height;
+      expect(measured.breadcrumb, label).toBeLessThanOrEqual(26);
+      expect(measured.bottom, label).toBeLessThanOrEqual(height);
+      expect(measured.accessible, label).toBe(true);
+      expect(measured.layerWidth, label).toBe(width);
+      expect(measured.layerBottom, label).toBe(height);
+      expect(measured.fit, label).toBe("100% 100%");
+      if (view === "clients") {
+        const asset = await page.locator(".main-shell").evaluate(el =>
+          getComputedStyle(el,"::before").backgroundImage.match(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/)[1]);
+        expect(createHash("sha256").update(Buffer.from(asset,"base64")).digest("hex"),label).toBe(width < height
+          ? "129f3a08ca974d4e002ae5a06ca620dabffbb2c5d433bfbc8f5a0cfae2f63e0b"
+          : "13cfba0e70f30a25163b0a30cc0a57b3302da92f2e3013fe82635a34457f49ef");
+      }
+    }
+  }
+});
+
+test("Rose Salon creation form stays above the directory on desktop and mobile", async ({page}) => {
+  await show(page,"admin","clients","populated");
+  const toggle = page.locator(".nocturne-create-toggle");
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    await page.setViewportSize({width,height:900});
+    await toggle.click();
+    await expect(page.getByLabel("Client / business name")).toBeVisible();
+    const form = await page.locator(".management-create-form").boundingBox();
+    const directory = await page.locator(".management-directory").boundingBox();
+    expect(form.y + form.height).toBeLessThanOrEqual(directory.y + 1);
+    await bounds(page);
+    await toggle.press("Enter");
+    await expect(page.locator(".management-create-form")).toBeHidden();
   }
 });

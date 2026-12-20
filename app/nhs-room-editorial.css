@@ -802,9 +802,9 @@
  .app-shell.nhs-theme-client.nhs-open-plan #workspace-content .atelier-resource-row-content{padding-left:42px;}
 }
 
-/* Electric Conservatory · lead inbox only. Keep the parent breadcrumb usable
+/* Shared inbox and directory entry controls. Keep the parent breadcrumb usable
    and bring the ranked conversation into view before the first scroll. */
-.app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity[data-room="electric"]):has(.lead-inbox-panel) {
+.app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity):has(.lead-inbox-panel, .management-clients) {
   @media (max-width: 740px) {
     & .nhs-context-bar {
       min-height: 0;
@@ -896,34 +896,264 @@
   }
 }
 
-/* Approved Electric Conservatory portrait: stretch this complete scene to
-   the mobile inbox edges only. Other Electric routes retain the landscape. */
-@media (max-width: 600px) and (orientation: portrait) {
-  .app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity[data-room="electric"]):has(.lead-inbox-panel) {
-    --electric-bar: 89px;
-    & > .main-shell > .nhs-context-bar {
-      position: sticky;
-      top: 0;
-      min-height: var(--electric-bar);
+/* The two admin indexes use separate art per orientation. The layer stays
+   underneath the account bar; keep all other routes on their own room art. */
+.app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity):has(.lead-inbox-panel, .management-clients) {
+  --index-bar: 76px;
+  @media (min-width: 741px) and (max-width: 1279px) {
+    --index-bar: 110px;
+  }
+  @media (max-width: 740px) {
+    --index-bar: 89px;
+  }
+  & > .main-shell > .nhs-context-bar {
+    position: sticky;
+    top: 0;
+    min-height: var(--index-bar);
+    @media (min-width: 741px) {
+      padding-block: 12px;
+      gap: 8px clamp(12px, 1.7vw, 26px);
     }
-    & #workspace-content :is(#quick-capture, :focus) {
-      scroll-margin-top: calc(var(--electric-bar) + 24px);
+    /* Keep the breadcrumb intact at laptop widths, including 1024 px. */
+    @media (min-width: 741px) and (max-width: 1279px) {
+      & .nhs-context-location { order: 3; flex-basis: 100%; }
     }
-    @media (forced-colors: none) and (prefers-contrast: no-preference) and (not (prefers-reduced-transparency: reduce)) {
-      & > .main-shell > .nhs-context-bar { background: #0b0c17; }
-      & > .main-shell::before {
-        top: var(--electric-bar);
-        height: calc(100% - var(--electric-bar));
-        background:
-          linear-gradient(180deg, rgba(6,5,18,.08), rgba(5,6,16,.15) 48%, rgba(7,7,17,.25) 70%, rgba(6,6,18,.16)),
-          url("/visuals/nhs-electric-mobile.webp") center / 100% 100% no-repeat #060713;
+  }
+  & #workspace-content, & #workspace-content :is(#quick-capture, :focus, details) {
+    scroll-margin-top: calc(var(--index-bar) + 42px);
+  }
+  @media (max-height: 480px) {
+    --index-bar: 0px;
+    & > .main-shell > .nhs-context-bar { position: relative; }
+  }
+  @media (min-width: 601px) {
+    & #workspace-content .content-wrap:is(.management-clients, .nocturne-leads) { padding-block-start: clamp(12px, 1.5vw, 24px); }
+    & #workspace-content :is(.management-clients > .management-heading, .nocturne-leads > .lead-editorial-heading) {
+      min-height: 0;
+      margin: 0;
+      padding: clamp(18px, 2vw, 32px) clamp(12px, 1.8vw, 30px);
+      border: 0;
+      gap: 16px;
+      & h2 { font-size: clamp(34px, min(4vw, 6vh), 58px); margin: 9px 0; }
+      & .page-description { margin: 0; }
+    }
+    & #workspace-content .nocturne-leads .lead-inbox-panel {
+      & .lead-inbox-row { gap: 8px 16px; padding-block: 15px; }
+      & .lead-open-link { margin: 0; }
+    }
+  }
+  @media (forced-colors: none) and (prefers-contrast: no-preference) and (not (prefers-reduced-transparency: reduce)) {
+    & > .main-shell > .nhs-context-bar { background: #0b0c17; }
+    & > .main-shell::before {
+      top: var(--index-bar);
+      height: calc(100% - var(--index-bar));
+      background:
+        linear-gradient(180deg, rgba(6,5,18,.08), rgba(5,6,16,.15) 48%, rgba(7,7,17,.25) 70%, rgba(6,6,18,.16)),
+        var(--index-photo) center / 100% 100% no-repeat #060713;
+    }
+    &:has(.lead-inbox-panel) {
+      --index-photo: var(--nhs-cinematic-room-photo);
+      @media (orientation: portrait) {
+        --index-photo: url("/visuals/nhs-electric-mobile.webp");
       }
-      & #workspace-content .nocturne-leads .lead-inbox-panel {
-        background: linear-gradient(100deg, rgba(6,7,22,.62), rgba(8,8,26,.40) 68%, rgba(9,7,26,.63));
-        text-shadow: 0 1px 4px #030310;
+      @media (min-width: 601px) {
+        & #workspace-content .lead-inbox-panel { background: linear-gradient(110deg, #080920d9, #090821a1); }
+        & #workspace-content .nocturne-leads .metric-grid { background: linear-gradient(120deg,#06071bca,#090722a8); }
+      }
+      @media (max-width: 600px) {
+        & #workspace-content .nocturne-leads .lead-inbox-panel {
+          background: linear-gradient(100deg, rgba(6,7,22,.62), rgba(8,8,26,.40) 68%, rgba(9,7,26,.63));
+          text-shadow: 0 1px 4px #030310;
+        }
       }
       & #workspace-content .lead-primary :is(strong, small, span),
       & #workspace-content .lead-meta-stack span { color: #f2e9fa; }
     }
+    &:has(.management-clients) {
+      --index-photo: url("/visuals/nhs-rose-desktop.webp");
+      @media (orientation: portrait) {
+        --index-photo: url("/visuals/nhs-rose-portrait.webp");
+      }
+    }
+  }
+}
+
+/* Rose Salon: a compact directory with the creation form in document flow. */
+.app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity[data-room="rose"]) #workspace-content .management-clients {
+  --rule: 1px solid rgba(255,174,203,.25);
+  & .management-heading h2 em { color: #ffb3cd; }
+  & .management-heading .page-description { color: #e5dbe8; }
+  & .management-text-link { min-height: 44px; font-size: 13px; gap: 10px; color: #ffc6df; }
+  & > .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    border: var(--rule);
+    border-radius: 18px;
+    padding: 0;
+    margin: 0;
+    background: linear-gradient(110deg,#160b1dcc,#120717aa);
+  }
+  & .metric-grid .metric-card {
+    padding: clamp(14px, 1.4vw, 22px);
+    min-height: 0;
+    gap: 3px 12px;
+    border: 0;
+    & + .metric-card { border-left: var(--rule); }
+    & strong { margin: 0; font-size: 32px; }
+    & p { color: #f3e3ed; }
+    & > span:last-child { color: #dcc7d6; }
+  }
+  & .nocturne-create-panel {
+    padding: 0;
+    margin: 16px 0;
+    border: 0;
+    background: transparent;
+    backdrop-filter: none;
+  }
+  & .nocturne-create-toggle {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 46px;
+    padding: 10px 16px;
+    border: var(--rule);
+    background: linear-gradient(99deg,#752041dc,#2a0c23e6);
+    border-radius: 16px;
+    & strong { color: white; font: 16px Georgia,serif; }
+    & > span { color: #ffe0ec; font-size: 18px; }
+    &::after { content: none; }
+  }
+  & .nocturne-create-panel[open] {
+    & > summary > span { transform: rotate(45deg); }
+    & .management-create-form {
+      background: #0d0717e8;
+      border-radius: 16px;
+      margin-top: 10px;
+      padding: 20px;
+      @media (max-width: 1000px) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      @media (max-width: 600px) { grid-template-columns: 1fr; }
+    }
+  }
+  & .management-directory {
+    padding: clamp(16px, 1.6vw, 26px);
+    margin: 0;
+    border: var(--rule);
+    border-radius: 19px;
+    background: linear-gradient(100deg,#120b1dda,#11091bb8);
+    backdrop-filter: none;
+    color: #f0e0e6;
+  }
+  & .management-section-heading {
+    padding: 0 0 14px;
+    margin: 0;
+    align-items: end;
+    border-bottom: var(--rule);
+    & h3 { margin: 6px 0 0; font-size: 26px; }
+  }
+  & .management-client-row {
+    padding: 16px 0;
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(95px,18%) minmax(72px,14%) auto;
+    gap: 14px;
+    align-items: center;
+    & .management-text-link { grid-column: auto; margin: 0; }
+    &:last-child { border-bottom: 0; padding-bottom: 0; }
+  }
+  & .management-client-copy {
+    overflow-wrap: anywhere;
+    & h4 { font-size: 19px; }
+    & p, & small { color: #efdae5; font-size: 12px; }
+  }
+  & .management-client-stats {
+    & strong { min-width: 0; color: #ffe1ec; font-size: 14px; }
+    & span { color: #e4cddd; font-size: 12px; }
+  }
+  & .management-client-status {
+    justify-self: start;
+    text-align: center;
+    border: var(--rule);
+    border-radius: 18px;
+    padding: 5px 10px;
+    background: #4a1a36a0;
+    color: #ffd0df;
+    font-size: 12px;
+  }
+  @media (min-width: 601px) {
+    /* Leave the mirror visible at the edge, not behind the actions. */
+    @media (min-width: 1100px) and (orientation: landscape) {
+      padding-inline-end: clamp(220px, 21vw, 330px);
+    }
+    & > .management-heading .management-text-link {
+      border: var(--rule);
+      border-radius: 24px;
+      background: #1b0d21b8;
+      padding-inline: 18px;
+    }
+    & .nocturne-create-panel:not([open]) { width: fit-content; margin-inline-start: auto; }
+    @media (min-width: 800px) {
+      /* Align the closed disclosure with the directory heading. When open,
+         the form occupies a normal row above the directory, never over it. */
+      display: grid;
+      grid-template-columns: minmax(0,1fr);
+      & > .metric-grid { margin-bottom: 22px; }
+      & .nocturne-create-panel { margin-top: 0; }
+      &:has(> .nocturne-create-panel:not([open])) {
+        grid-template-areas: "heading" "notice" "metrics" "directory";
+        & > .management-heading { grid-area: heading; }
+        & > .management-notice { grid-area: notice; }
+        & > .metric-grid { grid-area: metrics; }
+        & > .nocturne-create-panel {
+          grid-area: directory;
+          align-self: start;
+          justify-self: end;
+          z-index: 1;
+          margin: clamp(18px, 1.6vw, 26px);
+        }
+        & > .management-directory { grid-area: directory; }
+        & .management-section-heading {
+          padding-right: 185px;
+          min-height: 64px;
+          justify-content: flex-start;
+          flex-wrap: wrap;
+          gap: 6px 16px;
+        }
+      }
+    }
+    & .nocturne-create-toggle { min-width: 164px; border-radius: 24px; }
+  }
+  @media (max-width: 700px) {
+    & > .page-header.management-heading { display: block; min-height: 0; margin: 0; padding: 24px 12px 18px; border: 0; }
+    & > .management-heading > div:first-child { max-width: 100%; }
+    & > .page-header.management-heading h2 { font-size: clamp(30px,8.3vw,38px); margin: 10px 0; line-height: 1.08; }
+    & .management-heading .page-description { margin: 0; font-size: 13px; }
+    & .management-heading .management-text-link { font-size: 12px; gap: 12px; color: #ffb8d0; }
+    & .metric-grid .metric-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      text-align: center;
+      padding: 12px 3px;
+      & .metric-symbol { align-self: center; margin: 0; width: 28px; height: 28px; border: 0; }
+      & .metric-symbol svg { width: 23px; height: 23px; }
+      & p { order: 3; margin: 0; font-size: 10px; letter-spacing: .04em; line-height: 1.35; text-wrap: balance; }
+      & strong { font: 26px/1 Georgia,serif; }
+      & > span:last-child { order: 4; font-size: 10px; line-height: 1.25; text-wrap: balance; }
+    }
+    & .management-section-heading h3 { font-size: 23px; }
+    & .management-client-row { grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
+    & .management-client-copy { grid-area: 1/1; }
+    & .management-client-copy h4 { font-size: 16px; }
+    & .management-client-copy p, & .management-client-copy small { font-size: 11px; }
+    & .management-client-status { grid-area: 1/2; justify-self: end; font-size: 11px; }
+    & .management-client-stats { grid-area: 2/1; flex-flow: row wrap; gap: 6px; }
+    & .management-client-stats strong { font-size: 13px; }
+    & .management-client-stats span { font-size: 11px; }
+    & .management-client-stats span + span { border-left: 1px solid #bf92a1ab; padding-left: 7px; }
+    & .management-client-row .management-text-link { grid-area: 2/2; font-size: 12px; gap: 6px; }
+  }
+  @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+    & :is(.management-directory, .metric-grid, .nocturne-create-toggle) { background: #0c0714; }
   }
 }
