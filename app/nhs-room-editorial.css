@@ -804,7 +804,7 @@
 
 /* Shared index entry controls. Keep the parent breadcrumb usable
    and bring the ranked conversation into view before the first scroll. */
-.app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity):has(.lead-inbox-panel, .management-clients, .management-pipeline) {
+.app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity):has(.lead-inbox-panel, .management-clients, .management-pipeline, .studio-workspace-admin) {
   @media (max-width: 740px) {
     & .nhs-context-bar {
       min-height: 0;
@@ -1158,9 +1158,9 @@
   }
 }
 
-/* Shared reading scale: admin inbox, client directory and project pipeline. Use em
+/* Shared reading scale: admin inbox, directory, pipeline and project workspace. Use em
    and rem for browser text preferences; reflow records instead of clipping. */
-.app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity):has(.lead-inbox-panel, .management-clients, .management-pipeline) {
+.app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity):has(.lead-inbox-panel, .management-clients, .management-pipeline, .studio-workspace-admin) {
   --index-label: .875rem;
   --index-action: .9375rem;
   --index-body: 1rem;
@@ -1363,8 +1363,8 @@
   }
 }
 
-/* Artist's Atelier: scope the board to the pipeline, not project detail. */
-.app-shell.nhs-open-plan.nhs-theme-admin:has(.nhs-room-identity[data-room="artist"]):has(.management-pipeline) {
+/* Artist’s Atelier: shared account bar and fixed photo. Board rules belong to the pipeline only. */
+.app-shell.nhs-open-plan.nhs-theme-admin:has(.nhs-room-identity[data-room="artist"]):has(.management-pipeline, .studio-workspace-admin) {
   --pipeline-rule: 1px solid #c7b2ed47;
   --pipeline-glass: linear-gradient(116deg,#171024ea,#0d0b1cce);
   --index-bar: 76px;
@@ -1622,6 +1622,281 @@
       & .pipeline-phase:target { outline: 3px solid Highlight; }
       & .progress-track { border: 1px solid CanvasText; }
       & .progress-track span { background: Highlight; forced-color-adjust: none; }
+    }
+  }
+}
+
+/* Admin project workspace only. Keep the client portal's journey independent. */
+.app-shell.nhs-open-plan.nhs-theme-admin:has(.nhs-room-identity[data-room="artist"]):has(.studio-workspace-admin) {
+  & > .main-shell > .nhs-context-bar {
+    background: #0b0b17;
+    & .nhs-context-location { min-width: min(100%, 36rem); }
+  }
+  & .nhs-breadcrumbs { flex-wrap: wrap; row-gap: 2px; }
+  @media (min-width: 1280px) and (max-width: 1410px) {
+    & .nhs-context-location { order: 3; flex-basis: 100%; }
+  }
+  & #workspace-content .content-wrap.studio-workspace-admin {
+    --studio-ink: #faf6ff;
+    --studio-muted: #e1d9ee;
+    --studio-accent: #ebc3fb;
+    --studio-rule: #a895c362;
+    --studio-surface: #181129;
+    --work-glass: linear-gradient(112deg, #120f24ef, #100a20ce);
+    --work-label: .875rem;
+    --work-action: .9375rem;
+    --work-heading: clamp(1.375rem, 2vw, 1.75rem);
+    container: workspace / inline-size;
+    padding-block-start: 10px;
+    overflow-wrap: anywhere;
+    color: var(--studio-ink);
+    & :is(.workspace-head, .workspace-title-row, .workspace-title-row > div, .workspace-grid > div,
+          .delivery-row-main, .field, .panel, .muse-task-group, .muse-task-row, form, fieldset, details,
+          summary, summary > span, .delivery-actions, .studio-project-progress) { min-width: 0; }
+    & :is(p,li,small,label,button,input,select,textarea,summary,a,span,figcaption) {
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+    & :is(p, .delivery-row-title, .muse-guide-intro, .management-notice) {
+      font-size: 1rem;
+      line-height: 1.5;
+      color: var(--studio-ink);
+    }
+    & :is(.eyebrow,.studio-overline,.studio-journey-heading > span,.delivery-row-sub,.delivery-pill,
+          .pipeline-count,.stage-badge,.field > span,.portal-action-feedback,.muse-guide-kicker,
+          .muse-heartbeat-reasons li,.muse-plan-boundary,.muse-task-client-toggle,.muse-created-pill,
+          .muse-task-guidance p,.pipeline-empty,.nhs-journey-intro,.nhs-gallery-intro,
+          .nocturne-workspace-disclosure small,.nhs-phase-detail p,small,figcaption,figcaption span) {
+      font-size: var(--work-label);
+      line-height: 1.45;
+      color: var(--studio-muted);
+      letter-spacing: .01em;
+    }
+    & :is(.muse-plan-builder label,.muse-plan-reopen span,.muse-task-create-form label > span) {
+      color: var(--studio-muted);
+      font-size: var(--work-label);
+      line-height: 1.5;
+      letter-spacing: .01em;
+      text-transform: none;
+    }
+    & .muse-plan-builder label { display: block; margin-bottom: 6px; }
+    & :is(.eyebrow,.studio-overline,.muse-guide-kicker) { color: var(--studio-accent); letter-spacing: .055em; }
+    & :is(.text-button,.studio-workspace-nav a,.studio-gallery-heading a,.mini-button,summary) {
+      font-size: var(--work-action);
+      line-height: 1.4;
+      min-height: 44px;
+      color: #f0ddff;
+    }
+    & :is(.studio-workspace-nav a,.text-button,.studio-gallery-heading a):hover {
+      color: white;
+      text-decoration: underline;
+      text-underline-offset: .24em;
+    }
+    & .workspace-head { margin: 0; }
+    & .lead-detail-backline .text-button { display: inline-flex; align-items: center; }
+    & .workspace-title-row {
+      display: grid;
+      grid-template-columns: minmax(0,1fr) minmax(14rem,25%);
+      align-items: end;
+      gap: 12px 32px;
+      margin: 0 0 20px;
+      & h2 { font-size: clamp(2rem,4vw,3.5rem); line-height: 1.08; color: white; }
+      & .eyebrow { margin: 0; font-size: var(--work-label); color: #f1dfff; }
+      & > div:first-child {
+        width: fit-content;
+        max-width: 100%;
+        border-radius: 18px;
+        background: #08071482;
+        box-shadow: 0 0 20px 12px #08071482;
+      }
+    }
+    & :is(.stage-badge,.delivery-pill,.pipeline-count) {
+      border: 1px solid #9d85b9;
+      background: #281b3c;
+      color: #f6edff;
+      padding: 3px 10px;
+      text-transform: none;
+      width: fit-content;
+      max-width: 100%;
+      height: auto;
+      border-radius: 1rem;
+    }
+    & .delivery-pill.done { background: #103432; border-color: #76c8bd; color: #c8fff1; }
+    & .studio-project-progress {
+      width: 100%;
+      background: #0e0a1de6;
+      padding: 14px 16px;
+      border: 1px solid var(--studio-rule);
+      border-radius: 16px;
+      & .delivery-row-sub { margin-bottom: 0; color: white; font-size: 1rem; }
+      & .progress-track { height: 6px; background: #524366; }
+      & .progress-track span { background: linear-gradient(90deg,#bd9eff,#ffa4d0); }
+    }
+    & .studio-journey {
+      margin: 0;
+      background: var(--work-glass);
+      padding: clamp(14px,1.5vw,22px);
+      border: 1px solid var(--studio-rule);
+      border-radius: 18px;
+    }
+    & .studio-journey-heading > .studio-overline { color: var(--studio-accent); font-weight: 600; }
+    & .studio-journey-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px 16px;
+      margin: 0;
+      & > span { font-weight: 600; color: #ffe4f8; }
+    }
+    & .nhs-journey-intro { margin: 6px 0 14px; max-width: none; }
+    & .panel > .panel-heading { padding: 0 0 12px; margin: 0 0 8px; min-height: 0; }
+    & .panel > .panel-heading h3 { margin: 0; }
+    & .delivery-add-form input:is([type="text"],[type="url"]) { flex: 1 1 14rem; }
+    & :is(.delivery-add-form,.delivery-actions,.mini-form) .portal-action-fields { flex-wrap: wrap; }
+    & .delivery-add-form { row-gap: 10px; }
+    & .nocturne-workspace-disclosure > summary {
+      background: linear-gradient(90deg,#080714ed,#08071473);
+    }
+    & .studio-journey-stages {
+      display: grid;
+      grid-template-columns: repeat(7,minmax(0,1fr));
+      gap: 0;
+      & li { align-content: start; padding: 0; gap: 4px; }
+      & .studio-journey-point { background: #100b1f; border-color: #b59dce; margin-bottom: 0; }
+      & li.is-current .studio-journey-point { background: #ffd2ef; box-shadow: 0 0 0 4px #a964b073; }
+      & li.is-current summary { color: #ffd6f0; font-weight: 700; }
+      & li:has(.nhs-phase-detail[open]) .nhs-phase-detail { padding: 0; background: none; box-shadow: none; }
+      & .nhs-phase-detail {
+        margin-right: 8px;
+        & summary {
+          display: flex;
+          align-items: center;
+          gap: 7px;
+          font-size: var(--work-action);
+          padding: 0;
+          color: #f4ecff;
+        }
+        & .studio-journey-number { display: none; }
+        & .nhs-phase-more { color: var(--studio-accent); font-size: 1rem; line-height: 1; }
+        & p { margin: 0 0 6px; }
+        & small { color: #ffd4f4; }
+      }
+    }
+    & .panel.studio-project-settings {
+      padding: 0;
+      & summary { padding: 10px 16px; margin: 0; min-height: 54px; }
+      & .project-details-form { padding: 8px 16px 18px; }
+    }
+    & .studio-workspace-nav {
+      background: #090714bc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 20px;
+      margin: 12px 0 18px;
+      padding: 0 0 10px;
+      border-bottom: 1px solid var(--studio-rule);
+      & a { font-weight: 600; }
+    }
+    & :is(.workspace-grid, .studio-gallery-images) { gap: 18px; }
+    & :is(.panel, .muse-project-guide, .studio-gallery) {
+      background: var(--work-glass);
+      border: 1px solid var(--studio-rule);
+      border-radius: 18px;
+      padding: clamp(14px,1.6vw,24px);
+      color: var(--studio-ink);
+      box-shadow: none;
+    }
+    & :is(.panel-heading, .studio-gallery-heading, .delivery-row, .delivery-actions, .delivery-add-form, .mini-form) {
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    & :is(.panel-heading h3,.studio-gallery-heading h3,.nocturne-workspace-disclosure > summary strong,
+          .nocturne-workspace-heading h3) {
+      color: var(--studio-ink);
+      font-size: var(--work-heading);
+      line-height: 1.25;
+    }
+    & :is(.nocturne-workspace-focus, .nocturne-workspace-disclosure) {
+      margin: 0;
+      padding-block: 12px;
+      scroll-margin-top: max(calc(var(--index-bar) + 32px), 10rem);
+      &:target { border-color: #d5b0f4; }
+    }
+    & .nocturne-workspace-heading { margin-bottom: 16px; background: #080714bd; }
+    & .nocturne-workspace-disclosure > summary { padding: 12px 0; }
+    & .delivery-row { padding-block: 14px; }
+    & .delivery-row-main { flex: 1 1 12rem; }
+    & .delivery-actions { max-width: 100%; }
+    & :is(input:not([type="checkbox"],[type="hidden"],[type="radio"]),select,textarea) {
+      min-width: 0;
+      max-width: 100%;
+      min-height: 46px;
+      height: auto;
+      font-size: 1rem;
+      line-height: 1.45;
+      padding: 9px 10px;
+      color-scheme: dark;
+      background: #0e0b1b;
+      color: #fff;
+      border: 1px solid #9383a9;
+      border-radius: 10px;
+    }
+    & textarea { min-height: 6rem; white-space: pre-wrap; }
+    & :is(input,textarea)::placeholder { color: #d8cde5; opacity: 1; }
+    & :is(input[type="checkbox"],input[type="radio"]) { width: 20px; height: 20px; accent-color: #bd99ed; }
+    & :is(.mini-button,button:not(.studio-gallery-preview)) {
+      min-height: 44px;
+      min-width: 44px;
+      max-width: 100%;
+      height: auto;
+      padding: 8px 12px;
+      background: #2a1d40;
+      color: white;
+      font-size: var(--work-action);
+      border: 1px solid #a28bbd;
+    }
+    & .mini-button.go { background: #573373; }
+    & .mini-button.danger { background: #411a32; border-color: #d693b4; color: #ffd8ed; }
+    & :is(.mini-button, summary):hover { filter: brightness(1.16); }
+    @container workspace (max-width: 64rem) {
+      & .workspace-grid { grid-template-columns: minmax(0,1fr); }
+      & .workspace-grid > div { grid-column: 1; }
+      & .studio-journey-stages {
+        grid-template-columns: repeat(4,minmax(0,1fr));
+        gap: 8px;
+        & li { grid-template-columns: 10px minmax(0,1fr); align-items: start; gap: 10px; }
+        & li::before { display: none; }
+        & .studio-journey-point { margin: 17px 0 0; }
+      }
+    }
+    @container workspace (max-width: 45rem) {
+      & .workspace-title-row { grid-template-columns: minmax(0,1fr); margin-bottom: 12px; }
+      & .studio-journey-heading .studio-overline { margin: 0; }
+      & .nhs-journey-intro { margin-bottom: 8px; }
+      & .studio-journey-stages .nhs-phase-detail summary { min-height: 44px; }
+      & .delivery-add-form :is(input:not([type="hidden"]), select) { flex: 1 1 100%; width: 100%; }
+      & .muse-plan-builder { grid-template-columns: minmax(0,1fr); }
+      & .studio-project-progress { padding: 10px 14px; }
+      & .studio-journey-stages { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 10px; }
+      & .studio-workspace-nav {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 2px 10px;
+        margin-block: 6px 10px;
+      }
+      & :is(.muse-task-create-grid,.muse-guide-signal-grid,.project-details-form,.studio-gallery-images) {
+        grid-template-columns: minmax(0,1fr);
+      }
+    }
+    @container workspace (max-width: 21rem) {
+      & :is(.studio-journey-stages,.studio-workspace-nav) { grid-template-columns: minmax(0,1fr); }
+    }
+    @media (forced-colors: active), (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+      --work-glass: #0c0a17;
+      --studio-rule: #baabcd;
     }
   }
 }

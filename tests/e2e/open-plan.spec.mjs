@@ -574,3 +574,32 @@ test("Rose Salon creation form stays above the directory on desktop and mobile",
     await expect(page.locator(".management-create-form")).toBeHidden();
   }
 });
+
+test("admin workspace exposes progress and reflows phase controls when text grows", async ({ page }) => {
+  await show(page, "admin", "project", "populated");
+  const workspace = page.locator(".studio-workspace-admin");
+  const progress = workspace.getByRole("progressbar", { name: "Project progress" });
+  await expect(progress).toBeVisible();
+  const value = Number(await progress.getAttribute("aria-valuenow"));
+  expect(value).toBeGreaterThanOrEqual(0);
+  expect(value).toBeLessThanOrEqual(100);
+  await expect(workspace.locator(".studio-project-progress p")).toContainText(value + "%");
+  const phase = workspace.locator(".nhs-phase-detail").first();
+  await phase.locator("summary").press("Enter");
+  await expect(phase.locator("p")).toBeVisible();
+  await workspace.locator(".studio-project-settings summary").press("Enter");
+  await expect(workspace.locator('input[name="progress"]')).toBeVisible();
+  for (const [width, height] of [[320,700], [390,844], [768,1024], [1280,720], [1440,900]]) {
+    await page.setViewportSize({ width, height });
+    for (const scale of [1,2]) {
+      await page.evaluate(n => { document.documentElement.style.fontSize = n * 100 + "%"; }, scale);
+      await bounds(page);
+      const sizes = await workspace.locator(".nhs-phase-detail summary").evaluateAll(items =>
+        items.map(el => [parseFloat(getComputedStyle(el).fontSize), el.getBoundingClientRect().height]));
+      for (const [size, targetHeight] of sizes) {
+        expect(size).toBeGreaterThanOrEqual(14 * scale);
+        expect(targetHeight).toBeGreaterThanOrEqual(44);
+      }
+    }
+  }
+});

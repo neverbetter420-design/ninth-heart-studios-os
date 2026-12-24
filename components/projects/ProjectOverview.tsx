@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { updateProjectDetailsWithFeedback } from "@/app/(protected)/(admin)/projects/actions";
 import { PortalActionForm } from "@/components/portal/PortalActionForm";
+import { displayProgress } from "@/lib/project-display";
 import { stageLabel } from "@/lib/delivery";
 import { ProjectJourney } from "./ProjectJourney";
 
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export function ProjectOverview({ project, clientName }: Props) {
+  const progress = displayProgress(project.progress);
   return (
     <div className="workspace-head">
       <div className="lead-detail-backline" style={{ marginBottom: 10 }}>
@@ -29,11 +31,18 @@ export function ProjectOverview({ project, clientName }: Props) {
           <span className="stage-badge">{stageLabel(project.status)}</span>
         </div>
         <div className="studio-project-progress">
-          <div className="progress-track" aria-label={`${project.progress}% complete`}>
-            <span style={{ width: `${project.progress}%` }} />
+          <div
+            className="progress-track"
+            role="progressbar"
+            aria-label="Project progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
+          >
+            <span style={{ width: `${progress}%` }} />
           </div>
           <p className="delivery-row-sub" style={{ marginTop: 6, textAlign: "right" }}>
-            {project.progress}% ·{" "}
+            {progress}% ·{" "}
             {project.due_date
               ? `Due ${new Date(project.due_date + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric" })}`
               : "No due date"}
