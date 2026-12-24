@@ -802,9 +802,9 @@
  .app-shell.nhs-theme-client.nhs-open-plan #workspace-content .atelier-resource-row-content{padding-left:42px;}
 }
 
-/* Shared inbox and directory entry controls. Keep the parent breadcrumb usable
+/* Shared index entry controls. Keep the parent breadcrumb usable
    and bring the ranked conversation into view before the first scroll. */
-.app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity):has(.lead-inbox-panel, .management-clients) {
+.app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity):has(.lead-inbox-panel, .management-clients, .management-pipeline) {
   @media (max-width: 740px) {
     & .nhs-context-bar {
       min-height: 0;
@@ -1158,9 +1158,9 @@
   }
 }
 
-/* Shared reading scale: only the admin inbox and client directory. Use em
+/* Shared reading scale: admin inbox, client directory and project pipeline. Use em
    and rem for browser text preferences; reflow records instead of clipping. */
-.app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity):has(.lead-inbox-panel, .management-clients) {
+.app-shell.nhs-theme-admin.nhs-open-plan:has(.nhs-room-identity):has(.lead-inbox-panel, .management-clients, .management-pipeline) {
   --index-label: .875rem;
   --index-action: .9375rem;
   --index-body: 1rem;
@@ -1211,7 +1211,7 @@
       scroll-margin-top: max(calc(var(--index-bar) + 42px), calc(12rem - 60px));
     }
   }
-  & #workspace-content .content-wrap:is(.management-clients, .nocturne-leads) {
+  & #workspace-content .content-wrap:is(.management-clients, .nocturne-leads, .management-pipeline) {
     container: records / inline-size;
     overflow-wrap: anywhere;
     & .page-header h2 { font-size: clamp(2rem, min(4vw, 6vh), 3.625rem); }
@@ -1359,6 +1359,269 @@
       & .lead-meta-stack { flex-flow: row wrap; align-items: center; }
       & .management-client-copy { max-width: 100%; }
       & .header-actions a { max-width: 100%; }
+    }
+  }
+}
+
+/* Artist's Atelier: scope the board to the pipeline, not project detail. */
+.app-shell.nhs-open-plan.nhs-theme-admin:has(.nhs-room-identity[data-room="artist"]):has(.management-pipeline) {
+  --pipeline-rule: 1px solid #c7b2ed47;
+  --pipeline-glass: linear-gradient(116deg,#171024ea,#0d0b1cce);
+  --index-bar: 76px;
+  @media (min-width: 741px) and (max-width: 1279px) {
+    --index-bar: 112px;
+    & .nhs-context-location { order: 3; flex-basis: 100%; }
+  }
+  @media (max-width: 740px) { --index-bar: 89px; }
+  & > .main-shell > .nhs-context-bar {
+    position: sticky;
+    top: 0;
+    min-height: var(--index-bar);
+    @media (min-width: 741px) { padding-block: 12px; }
+    @media (max-height: 480px) { position: relative; }
+  }
+  @media (forced-colors: none) and (prefers-contrast: no-preference) and (not (prefers-reduced-transparency: reduce)) {
+    & > .main-shell::before {
+      /* Align the still life to the right edge, leaving room for the title. */
+      left: auto;
+      width: clamp(550px,100%,clamp(900px,72vw,1100px));
+      mask-image: linear-gradient(to right, transparent, black 30%);
+      background-image: linear-gradient(100deg,#060610eb 8%,#09071880 49%,#0b081713 86%),
+                        var(--nhs-cinematic-room-photo), linear-gradient(120deg,#151025,#241335);
+      background-position: center, right top calc(var(--index-bar) - 4vw), center;
+      @media (max-width: 600px) {
+        background-position: center, right -46px top var(--index-bar), center;
+        mask-image: linear-gradient(to right, transparent 19%, black 79%);
+      }
+    }
+  }
+  & #workspace-content .content-wrap.management-pipeline {
+    padding-block-start: 8px;
+    & > .page-header {
+      min-height: 0;
+      background: transparent;
+      & > div:first-child::before { content: none; }
+      padding: 12px clamp(8px,1.5vw,24px) 20px;
+      border: 0;
+      margin: 0;
+      gap: 12px;
+      & h2 { margin: 8px 0; line-height: 1.08; }
+      & .page-description { margin: 0; }
+      & .management-text-link {
+        border: var(--pipeline-rule);
+        border-radius: 2rem;
+        align-self: flex-start;
+        padding-inline: 16px;
+        background: #110c22e8;
+        color: #ebd9ff;
+      }
+    }
+    & > .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(3,minmax(0,1fr));
+      padding: 0;
+      margin: 0;
+      border: var(--pipeline-rule);
+      border-radius: 18px;
+      background: var(--pipeline-glass);
+      & .metric-card {
+        padding: 12px clamp(8px,1.4vw,20px);
+        min-height: 0;
+        gap: 2px 12px;
+        border: none;
+        & + .metric-card { border-left: var(--pipeline-rule); }
+        & strong { margin: 0; }
+      }
+    }
+    & .nocturne-create-panel {
+      margin: 16px 0 8px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      backdrop-filter: none;
+      &[open] { padding: 14px; background: #100c20f5; border-radius: 18px; }
+    }
+    & .nocturne-create-panel[open] .nocturne-create-toggle > span { transform: rotate(45deg); }
+    & .nocturne-create-toggle {
+      display: flex;
+      flex-direction: row;
+      &::after { content: none; }
+      & > span { font-size: 1.125rem; color: white; }
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 48px;
+      padding: 8px 16px;
+      background: linear-gradient(105deg,#573067,#2b1a42);
+      border: 1px solid #b19bd4;
+      border-radius: 16px;
+      color: #fff;
+      & strong { font: 600 1rem/1.4 var(--nhs-font-reading); }
+    }
+    & :is(.field, .management-create-form, .pipeline-phase-projects, .management-project-copy,
+           .pipeline-move-disclosure, .portal-action-fields, .management-project-progress) { min-width: 0; }
+    & :is(.management-create-form, .pipeline-move-form) {
+      & :is(input,select) { background: #110e1d; color: #fff; color-scheme: dark; width: 100%; }
+      & button {
+        font-size: 1rem;
+        min-height: 46px;
+        padding: 9px 16px;
+        background: #563570;
+        color: white;
+        border: 1px solid #bd9eda;
+        white-space: normal;
+      }
+    }
+    & .pipeline-phase-nav {
+      display: flex;
+      gap: 4px clamp(10px,1.2vw,20px);
+      justify-content: space-between;
+      margin: 0 0 12px;
+      padding: 0;
+      border: none;
+      & a {
+        font-size: var(--index-action);
+        gap: 6px;
+        min-height: 44px;
+        font-weight: 500;
+        color: #f7f1ff;
+      }
+      & b { font: 600 var(--index-label)/1.4 var(--nhs-font-reading); color: #e2c6ff; }
+    }
+    & .pipeline-board { gap: 12px; }
+    & .pipeline-phase-nav a:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: .22em; }
+    & .pipeline-phase {
+      scroll-margin-top: max(calc(var(--index-bar) + 18px), calc(12rem - 60px));
+      grid-template-columns: 13rem minmax(0,1fr);
+      align-items: center;
+      padding: 12px clamp(14px,1.6vw,24px);
+      gap: 12px;
+      border: var(--pipeline-rule);
+      border-radius: 16px;
+      border-left: 3px solid #ae97d4;
+      background: var(--pipeline-glass);
+      &:target { border-color: #f8c6ff; box-shadow: inset 0 0 0 1px #f8c6ff; }
+      &:not(.has-projects) { border-left-color: #76618e; background: #0b0919bd; }
+    }
+    & .pipeline-phase-heading {
+      padding: 0;
+      gap: 10px;
+      & h3 { font-size: 1.45rem; line-height: 1.2; margin: 0; color: #fff2ff; }
+      & .pipeline-phase-number { color: #ddbaf7; font-size: 1rem; }
+    }
+    & .pipeline-phase .management-project-row {
+      display: grid;
+      grid-template-columns: minmax(0,1.15fr) minmax(0,1fr) 11rem;
+      padding: 0;
+      gap: 12px 24px;
+      border: 0;
+      & + .management-project-row { border-top: var(--pipeline-rule); padding-top: 14px; margin-top: 14px; }
+    }
+    & .management-project-copy h4 a {
+      font: 600 1.125rem/1.35 var(--nhs-font-reading);
+      color: #fff;
+      gap: 8px;
+      max-width: 100%;
+      & span { font-size: 1rem; color: #ebc4ff; }
+    }
+    & :is(.management-project-copy p,.management-notice,.management-help,.management-empty p) {
+      color: #f1eafa;
+      font-size: 1rem;
+      line-height: 1.45;
+      margin-top: 0;
+    }
+    & :is(.pipeline-phase-heading > div > span,.management-empty-phase,.management-project-progress > div > span,
+          .portal-action-feedback) {
+      font-size: var(--index-label);
+      color: var(--index-secondary);
+      line-height: 1.45;
+    }
+    & .management-empty-phase { margin: 0; }
+    & .management-help a { display: inline-flex; align-items: center; min-height: 44px; color: #e6cbff; }
+    & .management-project-progress {
+      & > div:first-child { gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+      & .management-due-overdue { color: #ffb6cf; }
+      & strong { color: #f7deff; font: 600 1.125rem/1.35 var(--nhs-font-reading); }
+      & .progress-track { height: 5px; background: #4b405e; }
+      & .progress-track span { background: linear-gradient(90deg,#aa93ff,#f7bee7); }
+    }
+    & .pipeline-move-disclosure {
+      width: 100%;
+      max-width: none;
+      align-self: center;
+      grid-column: auto;
+      & summary {
+        padding: 8px 12px;
+        gap: 8px;
+        min-height: 44px;
+        border-radius: 12px;
+        background: #281c3b;
+        color: #f5e8ff;
+        border: 1px solid #9786ac;
+        font-size: var(--index-action);
+        & span { line-height: 1; }
+      }
+    }
+    & :is(summary, button, .management-text-link):hover { filter: brightness(1.18); }
+    @container records (min-width: 70rem) {
+      & .nocturne-create-panel:not([open]) { float: right; margin: 16px 0 16px 24px; }
+      & .pipeline-phase-nav { padding-top: 18px; margin-bottom: 16px; }
+      & .pipeline-board, & .management-empty { clear: both; }
+    }
+    @container records (max-width: 62rem) {
+      & .pipeline-phase { grid-template-columns: minmax(0,1fr); gap: 6px; }
+      & .pipeline-phase-heading > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
+      & .management-create-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      & .pipeline-phase-nav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
+      & .pipeline-phase-nav a { justify-content: center; }
+    }
+    @container records (max-width: 45rem) {
+      & > .page-header {
+        display: block;
+        padding-block: 8px;
+        & .management-text-link { margin-top: 8px; }
+        & .page-description { max-width: min(72%,14rem); }
+        & > div:first-child { max-width: 100%; }
+      }
+      & > .metric-grid .metric-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        & .metric-symbol { align-self: center; }
+        text-align: center;
+        padding: 6px 4px;
+      }
+      & .pipeline-phase .management-project-row { grid-template-columns: minmax(0,1fr); gap: 8px; }
+      & .pipeline-move-form .portal-action-fields { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; }
+      & .management-create-form { grid-template-columns: minmax(0,1fr); }
+      & .nocturne-create-panel { margin: 12px 0 4px; }
+      & .pipeline-phase-nav { gap: 0 6px; margin-bottom: 8px; }
+      & .pipeline-phase-nav a { font-size: var(--index-label); gap: 4px; }
+    }
+    @container records (max-width: 21rem) {
+      & > .metric-grid {
+        grid-template-columns: minmax(0,1fr);
+        & .metric-card {
+          display: grid;
+          align-items: center;
+          grid-template-columns: auto minmax(0,1fr) auto;
+          text-align: left;
+          padding-inline: 12px;
+          & + .metric-card { border-left: 0; border-top: var(--pipeline-rule); }
+        }
+      }
+      & > .page-header .page-description { max-width: 100%; background: #090717b8; }
+      & .pipeline-phase-nav { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      & .pipeline-move-form .portal-action-fields { grid-template-columns: minmax(0,1fr); }
+    }
+    @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+      --pipeline-glass: #0b0816;
+      --pipeline-rule: 1px solid #ae9ec1;
+    }
+    @media (forced-colors: active) {
+      & .pipeline-phase:target { outline: 3px solid Highlight; }
+      & .progress-track { border: 1px solid CanvasText; }
+      & .progress-track span { background: Highlight; forced-color-adjust: none; }
     }
   }
 }
