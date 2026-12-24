@@ -2,6 +2,17 @@ import { mkdirSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { previewCSS, renderNocturne } from "../helpers/nocturne-render.mjs";
+import { createHash } from "node:crypto";
+
+function expectApprovedChapterOne(background, width) {
+  const images = [...background.matchAll(/url\(["']?(data:image\/[^"')]+)["']?\)/g)];
+  expect(images).toHaveLength(1);
+  const source = images[0][1];
+  expect(source.startsWith("data:image/png;base64,")).toBe(true);
+  const digest = createHash("sha256").update(Buffer.from(source.split(",")[1], "base64")).digest("hex");
+  expect(digest).toBe(width <= 740 ? "700e06d16362e15d3a10500acedf5470d2d1011e6883126ec45e816bb3c0866e" : "e7e59728a863cf96287109481e04653654aa6d9c5104a4a96b45172be8ee5411");
+}
+
 
 // Render real components and the complete ordered stylesheet; synthetic reads
 // only. No server actions, hosted auth, remote assets or external requests.
@@ -184,14 +195,20 @@ test("seven NHS rooms display distinct local background scenes without replacing
     const backgrounds = new Set();
     for (const [role,view,room] of cases) {
       await show(page,role,view,"populated");
-      const image = await page.locator(".main-shell").evaluate((el,isObservatory) => isObservatory ? getComputedStyle(el).backgroundImage : getComputedStyle(el,"::before").backgroundImage,room === "observatory");
-      expect(image, room + " must have a local image background").toMatch(/data:image\/(?:svg\+xml|webp)/);
+      const image = await page.locator(".main-shell").evaluate(el => getComputedStyle(el,"::before").backgroundImage);
+      if (room === "observatory") {
+        // Require the exact approved responsive artwork, not retired wallpaper.
+        expectApprovedChapterOne(image, width);
+        expect(image).toContain("radial-gradient");
+      } else {
+        expect(image, room + " must have a local image background").toMatch(/data:image\/(?:svg\+xml|webp)/);
+      }
       backgrounds.add(image);
       await expect(page.locator(".nhs-sidebar,.navigation-shell,.nhs-mobile-quicknav")).toHaveCount(0);
       await bounds(page);
       await page.screenshot({path:`design-preview/open-plan/wallpaper-${room}-${width}.png`});
     }
-    expect(backgrounds.size, "every one of the seven rooms must have different artwork").toBe(7);
+    expect(backgrounds.size, "Every room needs a distinct atmosphere").toBe(7);
   }
 });
 
@@ -232,8 +249,17 @@ test("eye-comfort room lighting dims photography but not working controls", asyn
       await bounds(page);
     }
     await show(page,"admin","home","populated");
-    const hero=await page.locator(".nocturne-overview").first().evaluate(el=>getComputedStyle(el).backgroundImage);
-    expect(hero).toContain("linear-gradient");
+    // Chapter I artwork is framed by the fixed viewport, not painted into
+    // another rectangular hero. Localized glass behind the heading protects copy.
+    const composition = await page.locator(".nocturne-overview").first().evaluate(el => ({
+      hero: getComputedStyle(el).backgroundImage,
+      scrim: getComputedStyle(el.querySelector(".nocturne-welcome-copy")).backgroundImage,
+      fixed: getComputedStyle(el.closest(".main-shell"), "::before").backgroundImage,
+    }));
+    expect(composition.hero).toBe("none");
+    expect(composition.scrim).toContain("linear-gradient");
+    expectApprovedChapterOne(composition.fixed, width);
+    expect(composition.fixed).toContain("radial-gradient");
     await bounds(page);
   }
 });
@@ -282,10 +308,10 @@ test("real studio metrics have quiet icon instruments, without fake actions or m
   }
 });
 
-test("cinematic rooms stay fixed except the user-approved full-scroll Muse artwork",async ({page})=>{
+test("all cinematic rooms stay fixed while glass content scrolls above",async ({page})=>{
   const cases=[
     ["admin","leads","electric"],["admin","clients","rose"],["admin","pipeline","artist"],
-    ["admin","contracts","archive"],["admin","muse","velvet"],["client","home","private"]
+    ["admin","contracts","archive"],["admin","muse","velvet"],["client","home","private"],["admin","home","observatory"]
   ];
   for(const width of [1440,390]) {
     await page.setViewportSize({width,height:520});
@@ -296,16 +322,30 @@ test("cinematic rooms stay fixed except the user-approved full-scroll Muse artwo
         const layer=getComputedStyle(el,"::before");
         return {position:layer.position,backgroundImage:layer.backgroundImage,
           positionImage:layer.backgroundPosition,backgroundRepeat:layer.backgroundRepeat,
+          size:layer.backgroundSize,
           animation:layer.animationName,transform:layer.transform,
           pointerEvents:layer.pointerEvents,viewportHeight:layer.height};
       });
-      expect(before.position,room+" should use its agreed scroll behavior")
-        .toBe(room === "velvet" ? "absolute" : "fixed");
-      if (room === "velvet") {
-        expect(before.backgroundRepeat).toContain("repeat-y");
-        expect(Number.parseFloat(before.viewportHeight)).toBeGreaterThanOrEqual(520);
+      expect(before.position, room + " must keep its scene behind scrolling content").toBe("fixed");
+      expect(before.backgroundRepeat, room + " must not tile artwork").not.toContain("repeat-y");
+      // Every room photograph must fit in the available viewport; a cover crop
+      // cuts off the ornate frame on portrait phones and square tablets.
+      const layers=before.size.split(",").map(x=>x.trim());
+      if (room === "electric" || room === "rose") {
+        expect(layers[1]).toBe("100% 100%");
+        expect(Number.parseFloat(before.viewportHeight)).toBe(520 - (width === 390 ? 89 : 76));
+      } else {
+        expect(layers[room === "velvet" ? 3 : 1], room + " photo must preserve its entire border").toBe("contain");
+        expect(Number.parseFloat(before.viewportHeight)).toBeGreaterThanOrEqual(518);
       }
-      expect(before.backgroundImage,room+" photo should render").toContain("data:image/webp;base64");
+      if (room === "observatory") {
+        // This chapter's approved raw art is not committed yet. Refuse to
+        // mistake the rejected photographic wallpaper for the intended frame.
+        expect(before.backgroundImage).not.toContain("data:image/webp;base64");
+        expect(before.backgroundImage).toContain("radial-gradient");
+      } else {
+        expect(before.backgroundImage,room+" photo should render").toContain("data:image/webp;base64");
+      }
       expect(before.animation).toBe("none");
       expect(before.transform).toBe("none");
       expect(before.pointerEvents).toBe("none");
@@ -318,6 +358,7 @@ test("cinematic rooms stay fixed except the user-approved full-scroll Muse artwo
         const layer=getComputedStyle(el,"::before");
         return {position:layer.position,backgroundImage:layer.backgroundImage,
           positionImage:layer.backgroundPosition,backgroundRepeat:layer.backgroundRepeat,
+          size:layer.backgroundSize,
           animation:layer.animationName,transform:layer.transform,
           pointerEvents:layer.pointerEvents,viewportHeight:layer.height};
       });
@@ -410,5 +451,155 @@ test("dense explanations stay optional across rooms while records and actions re
     await explanation.locator("summary").click();
     await expect(explanation.locator("p")).toBeVisible();
     await bounds(page);
+  }
+});
+
+test("Electric Conservatory keeps the first ranked lead reachable beside compact entry controls", async ({ page }) => {
+  await show(page, "admin", "leads");
+  const open = page.locator(".lead-open-link").first();
+  await expect(open).toHaveAttribute("href", /^\/leads\//);
+  await expect(page.locator(".lead-capture-jump")).toHaveAttribute("href", "#quick-capture");
+  await expect(page.locator("#quick-capture")).toHaveCount(1);
+  for (const [width, height] of [[320, 700], [390, 844], [430, 932], [768, 1024], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await bounds(page);
+    const actions = page.locator(".lead-editorial-heading .header-actions a");
+    await expect(actions).toHaveCount(2);
+    for (const action of [...await actions.all(), open]) {
+      const box = await action.boundingBox();
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      if (width >= 390) expect(box.y + box.height, 'action below fold at ' + width).toBeLessThanOrEqual(height);
+    }
+    if (width <= 430) {
+      const rooms = await launcher(page).boundingBox();
+      const signOut = await page.locator(".nhs-sign-out").boundingBox();
+      expect(Math.abs(rooms.y - signOut.y)).toBeLessThan(4);
+      await expect(page.locator(".nhs-breadcrumbs a").first()).toBeVisible();
+    }
+  }
+});
+
+test("Electric inbox pins the verified edge-to-edge portrait on phones and portrait tablets", async ({ page }) => {
+  await show(page, "admin", "leads");
+  const scene = page.locator(".main-shell");
+  const layer = () => scene.evaluate(el => {
+    const style = getComputedStyle(el, "::before");
+    const image = style.backgroundImage.match(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/);
+    return { data: image?.[1], fit: style.backgroundSize.split(",")[1]?.trim(),
+      top: parseFloat(style.top), height: parseFloat(style.height), width: parseFloat(style.width) };
+  });
+  const digest = data => createHash("sha256").update(Buffer.from(data, "base64")).digest("hex");
+  const portrait = "f733ecb141cc309b10fcbfb7cf7734ae61e81c8745767018f0af63c12b0ebbff";
+  for (const [width, height] of [[320, 700], [390, 844], [430, 932], [563, 860], [600, 900], [601, 900], [768, 1024]]) {
+    await page.setViewportSize({ width, height });
+    const art = await layer();
+    expect(digest(art.data)).toBe(portrait);
+    expect(art.fit).toBe("100% 100%");
+    expect(art.width).toBe(width);
+    expect(art.top + art.height).toBe(height);
+    await bounds(page);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator(".lead-capture-jump").click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await expect(page.locator("#quick-capture")).toBeInViewport();
+  const bar = await page.locator(".nhs-context-bar").boundingBox();
+  expect(bar.y).toBe(0);
+  expect((await page.locator("#quick-capture").boundingBox()).y).toBeGreaterThanOrEqual(bar.height - 1);
+  for (const [width, height] of [[580, 360], [1024, 768], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    const art = await layer();
+    expect(digest(art.data)).toBe("9e01940ec1e2d614f0c222de9b17d38813e2dd7a13415bdc8cc24f7972b921d9");
+    expect(art.fit).toBe("100% 100%");
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const view of ["scanner", "lead-detail"]) {
+    await show(page, "admin", view, "populated");
+    const art = await layer();
+    expect(digest(art.data)).not.toBe(portrait);
+    expect(art.fit).toBe("contain");
+  }
+});
+
+test("Client and lead indexes expose the first record on phones, portrait tablets and short laptops", async ({page}) => {
+  const sizes = [[390,844], [768,1024], [1024,768], [1231,768], [1280,720], [1366,768], [1440,900], [1920,1080]];
+  for (const view of ["clients","leads"]) {
+    await show(page,"admin",view,"populated");
+    for (const [width,height] of sizes) {
+      await page.setViewportSize({width,height});
+      await bounds(page);
+      const measured = await page.evaluate(() => {
+        const rect = selector => document.querySelector(selector).getBoundingClientRect();
+        const art = getComputedStyle(document.querySelector(".main-shell"),"::before");
+        const action = document.querySelector(".management-client-row a, .lead-open-link");
+        const box = action.getBoundingClientRect();
+        const center = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return {
+          breadcrumb: rect(".nhs-breadcrumbs").height, bottom: box.bottom,
+          accessible: action.contains(center), layerWidth: parseFloat(art.width),
+          layerBottom: parseFloat(art.top) + parseFloat(art.height),
+          fit: art.backgroundSize.split(",")[1].trim(),
+        };
+      });
+      const label = view + " " + width + "x" + height;
+      expect(measured.breadcrumb, label).toBeLessThanOrEqual(26);
+      expect(measured.bottom, label).toBeLessThanOrEqual(height);
+      expect(measured.accessible, label).toBe(true);
+      expect(measured.layerWidth, label).toBe(width);
+      expect(measured.layerBottom, label).toBe(height);
+      expect(measured.fit, label).toBe("100% 100%");
+      if (view === "clients") {
+        const asset = await page.locator(".main-shell").evaluate(el =>
+          getComputedStyle(el,"::before").backgroundImage.match(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/)[1]);
+        expect(createHash("sha256").update(Buffer.from(asset,"base64")).digest("hex"),label).toBe(width < height
+          ? "129f3a08ca974d4e002ae5a06ca620dabffbb2c5d433bfbc8f5a0cfae2f63e0b"
+          : "13cfba0e70f30a25163b0a30cc0a57b3302da92f2e3013fe82635a34457f49ef");
+      }
+    }
+  }
+});
+
+test("Rose Salon creation form stays above the directory on desktop and mobile", async ({page}) => {
+  await show(page,"admin","clients","populated");
+  const toggle = page.locator(".nocturne-create-toggle");
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    await page.setViewportSize({width,height:900});
+    await toggle.click();
+    await expect(page.getByLabel("Client / business name")).toBeVisible();
+    const form = await page.locator(".management-create-form").boundingBox();
+    const directory = await page.locator(".management-directory").boundingBox();
+    expect(form.y + form.height).toBeLessThanOrEqual(directory.y + 1);
+    await bounds(page);
+    await toggle.press("Enter");
+    await expect(page.locator(".management-create-form")).toBeHidden();
+  }
+});
+
+test("admin workspace exposes progress and reflows phase controls when text grows", async ({ page }) => {
+  await show(page, "admin", "project", "populated");
+  const workspace = page.locator(".studio-workspace-admin");
+  const progress = workspace.getByRole("progressbar", { name: "Project progress" });
+  await expect(progress).toBeVisible();
+  const value = Number(await progress.getAttribute("aria-valuenow"));
+  expect(value).toBeGreaterThanOrEqual(0);
+  expect(value).toBeLessThanOrEqual(100);
+  await expect(workspace.locator(".studio-project-progress p")).toContainText(value + "%");
+  const phase = workspace.locator(".nhs-phase-detail").first();
+  await phase.locator("summary").press("Enter");
+  await expect(phase.locator("p")).toBeVisible();
+  await workspace.locator(".studio-project-settings summary").press("Enter");
+  await expect(workspace.locator('input[name="progress"]')).toBeVisible();
+  for (const [width, height] of [[320,700], [390,844], [768,1024], [1280,720], [1440,900]]) {
+    await page.setViewportSize({ width, height });
+    for (const scale of [1,2]) {
+      await page.evaluate(n => { document.documentElement.style.fontSize = n * 100 + "%"; }, scale);
+      await bounds(page);
+      const sizes = await workspace.locator(".nhs-phase-detail summary").evaluateAll(items =>
+        items.map(el => [parseFloat(getComputedStyle(el).fontSize), el.getBoundingClientRect().height]));
+      for (const [size, targetHeight] of sizes) {
+        expect(size).toBeGreaterThanOrEqual(14 * scale);
+        expect(targetHeight).toBeGreaterThanOrEqual(44);
+      }
+    }
   }
 });
